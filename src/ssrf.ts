@@ -1,0 +1,245 @@
+export type UrlValidationResult =
+  | { ok: true; url: URL }
+  | { ok: false; reason: string };
+
+export interface ExtractedSection {
+  id: string;
+  heading: string;
+  level: number;
+  text: string;
+  fragmentUrl: string;
+}
+
+export interface ExtractedLink {
+  href: string;
+  text: string;
+}
+
+export interface ExtractedDoc {
+  url: string;
+  title: string;
+  sections: ExtractedSection[];
+  links: ExtractedLink[];
+}
+
+const BLOCKED_HOSTNAMES = new Set([
+  "localhost",
+  "ip6-localhost",
+  "ip6-loopback",
+  "metadata.google.internal",
+  "metadata",
+]);
+
+function parseIpv4Quad(hostname: string): number[] | null {
+  const parts = hostname.split(".");
+  if (parts.length !== 4) return null;
+  const nums: number[] = [];
+  for (const part of parts) {
+    if (!/^\d{1,3}$/.test(part)) return null;
+    const n = Number(part);
+    if (n < 0 || n > 255) return null;
+    nums.push(n);
+  }
+  return nums;
+}
+
+function isBlockedIpv4(octets: number[]): string | null {
+  const [a, b, c] = octets;
+  if (a === 0) return "0.0.0.0/8 network blocked";
+  if (a === 10) return "10.0.0.0/8 private range blocked";
+  if (a === 100 && b >= 64 && b <= 127) return "100.64.0.0/10 CGNAT range blocked";
+  if (a === 127) return "127.0.0.0/8 loopback blocked";
+  if (a === 169 && b === 254) return "169.254.0.0/16 link-local / metadata blocked";
+  if (a === 172 && b >= 16 && b <= 31) return "172.16.0.0/12 private range blocked";
+  if (a === 192 && b === 0 && c === 0) return "192.0.0.0/24 reserved range blocked";
+  if (a === 192 && b === 0 && c === 2) return "192.0.2.0/24 TEST-NET-1 blocked";
+  if (a === 192 && b === 88 && c === 99) return "192.88.99.0/24 6to4 relay blocked";
+  if (a === 192 && b === 168) return "192.168.0.0/16 private range blocked";
+  if (a === 198 && (b === 18 || b === 19)) return "198.18.0.0/15 benchmarking range blocked";
+  if (a === 198 && b === 51 && c === 100) return "198.51.100.0/24 TEST-NET-2 blocked";
+  if (a === 203 && b === 0 && c === 113) return "203.0.113.0/24 TEST-NET-3 blocked";
+  if (a >= 224) return "Multicast / reserved IPv4 range blocked";
+  return null;
+}
+
+function isBlockedIpv6(rawHost: string): string | null {
+  const host = rawHost.replace(/^\[|\]$/g, "").toLowerCase();
+  if (!host.includes(":")) return null;
+  if (host === "::" || host === "::1" || /^0*:0*:0*:0*:0*:0*:0*:[01]$/.test(host)) {
+    return "IPv6 loopback/unspecified blocked";
+  }
+  const v4Mapped = host.match(/::ffff:(\d+\.\d+\.\d+\.\d+)$/i);
+  if (v4Mapped) {
+    const octets = parseIpv4Quad(v4Mapped[1]);
+    if (octets) {
+      const reason = isBlockedIpv4(octets);
+      if (reason) return reason;
+    }
+  }
+  if (/^f[cd][0-9a-f]{2}:/i.test(host) || /^f[cd][0-9a-f]{2}$/i.test(host)) {
+    return "IPv6 unique-local address (fc00::/7) blocked";
+  }
+  if (/^fe[89ab][0-9a-f]:/i.test(host)) {
+    return "IPv6 link-local address (fe80::/10) blocked";
+  }
+  if (/^ff[0-9a-f]{2}:/i.test(host)) {
+    return "IPv6 multicast blocked";
+  }
+  return "Direct IPv6 literal hosts are restricted to prevent internal routing";
+}
+
+export function validatePublicHttpsUrl(rawUrl: string): UrlValidationResult {
+  let url: URL;
+  try {
+    url = new URL(rawUrl.trim());
+  } catch {
+    return { ok: false, reason: "Invalid URL syntax" };
+  }
+
+  if (url.protocol !== "https:") {
+    return { ok: false, reason: "Only public https:// URLs are permitted" };
+  }
+  if (url.username || url.password) {
+    return { ok: false, reason: "Embedded credentials in URL are prohibited" };
+  }
+  if (url.port !== "" && url.port !== "443") {
+    return { ok: false, reason: "Only standard port 443 is permitted" };
+  }
+
+  const host = url.hostname.toLowerCase();
+  if (!host) {
+    return { ok: false, reason: "Missing hostname" };
+  }
+  if (BLOCKED_HOSTNAMES.has(host) || host.endsWith(".localhost") || host.endsWith(".local") || host.endsWith(".internal") || host.endsWith(".home.arpa")) {
+    return { ok: false, reason: "Internal or reserved hostname blocked" };
+  }
+
+  const ipv6Block = isBlockedIpv6(host);
+  if (ipv6Block) {
+    return { ok: false, reason: ipv6Block };
+  }
+
+  const octets = parseIpv4Quad(host);
+  if (octets) {
+    const ipv4Block = isBlockedIpv4(octets);
+    if (ipv4Block) {
+      return { ok: false, reason: ipv4Block };
+    }
+    return { ok: false, reason: "Direct IP literal hosts are blocked; use a public domain name" };
+  }
+
+  if (!host.includes(".")) {
+    return { ok: false, reason: "Single-label hostnames are blocked" };
+  }
+
+  return { ok: true, url };
+}
+
+function decodeHtmlEntities(input: string): string {
+  return input
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&nbsp;/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function stripTags(html: string): string {
+  return decodeHtmlEntities(html.replace(/<[^>]+>/g, " "));
+}
+
+function buildTextFragment(baseUrl: string, text: string): string {
+  const words = text.split(/\s+/).filter(Boolean);
+  if (words.length === 0) return baseUrl;
+  const snippet = words.slice(0, 6).join(" ").replace(/[,#]/g, "");
+  return `${baseUrl.split("#")[0]}#:~:text=${encodeURIComponent(snippet)}`;
+}
+
+export function extractReadableDoc(html: string, sourceUrl: string): ExtractedDoc {
+  const cleanHtml = html
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ")
+    .replace(/<noscript\b[^>]*>[\s\S]*?<\/noscript>/gi, " ");
+
+  const titleMatch = cleanHtml.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i);
+  const h1Match = cleanHtml.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i);
+  const title = stripTags(titleMatch?.[1] || h1Match?.[1] || sourceUrl) || sourceUrl;
+
+  const sections: ExtractedSection[] = [];
+  const blockRegex = /<(h[1-4]|p)\b[^>]*>([\s\S]*?)<\/\1>/gi;
+  let currentHeading = title;
+  let currentLevel = 1;
+  let paragraphBuf: string[] = [];
+
+  function flushSection() {
+    const joined = paragraphBuf.join(" ").trim();
+    if (joined.length >= 25) {
+      const idx = sections.length + 1;
+      const truncated = joined.length > 900 ? `${joined.slice(0, 900)}...` : joined;
+      sections.push({
+        id: `sec-${idx}`,
+        heading: currentHeading,
+        level: currentLevel,
+        text: truncated,
+        fragmentUrl: buildTextFragment(sourceUrl, truncated),
+      });
+    }
+    paragraphBuf = [];
+  }
+
+  let match: RegExpExecArray | null;
+  while ((match = blockRegex.exec(cleanHtml)) !== null && sections.length < 18) {
+    const tag = match[1].toLowerCase();
+    const content = stripTags(match[2]);
+    if (!content) continue;
+    if (tag.startsWith("h")) {
+      flushSection();
+      currentHeading = content.slice(0, 120);
+      currentLevel = Number(tag.slice(1)) || 2;
+    } else if (content.length >= 20) {
+      paragraphBuf.push(content);
+      if (paragraphBuf.join(" ").length >= 450) {
+        flushSection();
+      }
+    }
+  }
+  flushSection();
+
+  if (sections.length === 0) {
+    const fallbackText = stripTags(cleanHtml).slice(0, 900);
+    if (fallbackText) {
+      sections.push({
+        id: "sec-1",
+        heading: title,
+        level: 1,
+        text: fallbackText,
+        fragmentUrl: buildTextFragment(sourceUrl, fallbackText),
+      });
+    }
+  }
+
+  const links: ExtractedLink[] = [];
+  const seenHrefs = new Set<string>();
+  const linkRegex = /<a\b[^>]*href\s*=\s*(?:"([^"]*)"|'([^']*)')[^>]*>([\s\S]*?)<\/a>/gi;
+  let linkMatch: RegExpExecArray | null;
+  while ((linkMatch = linkRegex.exec(cleanHtml)) !== null && links.length < 24) {
+    const rawHref = decodeHtmlEntities(linkMatch[1] ?? linkMatch[2] ?? "");
+    const anchorText = stripTags(linkMatch[3]);
+    if (!rawHref || rawHref.startsWith("#") || !anchorText) continue;
+    try {
+      const resolved = new URL(rawHref, sourceUrl);
+      if (resolved.protocol !== "https:") continue;
+      const normalized = resolved.toString();
+      if (seenHrefs.has(normalized)) continue;
+      seenHrefs.add(normalized);
+      links.push({ href: normalized, text: anchorText.slice(0, 90) });
+    } catch {
+      continue;
+    }
+  }
+
+  return { url: sourceUrl, title, sections, links };
+}
