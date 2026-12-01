@@ -329,6 +329,70 @@
         </div>
       </div>
     </section>
+
+    <section class="dev-blueprint" aria-label="Developer code and future of web development blueprint">
+      <div class="blueprint-header">
+        <span class="blueprint-eyebrow">Developer Code &amp; Future of Web Development</span>
+        <h2>What You Actually Write With This Pattern</h2>
+        <p class="blueprint-intro">Extending unidirectional links with client-encoded fragment trails, StretchText expansion, SSRF-validated server extraction, and sandboxed <code>&lt;web-island&gt;</code> embeds communicating over typed <code>MessageChannel</code> ports.</p>
+      </div>
+      <div class="blueprint-compare">
+        <div class="blueprint-col">
+          <span class="blueprint-col-label blueprint-label-today">Today's pattern (the friction)</span>
+          <pre class="code-view blueprint-code" tabindex="0"><code>&lt;!-- 1. Flat link discards context; no span pointer or trail --&gt;
+&lt;a href="https://example.com/essay"&gt;Read essay&lt;/a&gt;
+
+&lt;!-- 2. Unisolated third-party script widget shares host DOM &amp; storage --&gt;
+&lt;script src="https://third-party.example/widget.js"&gt;&lt;/script&gt;
+&lt;raw-seat-widget&gt;&lt;/raw-seat-widget&gt;
+&lt;!-- Widget script can read localStorage.getItem("hypermedia_host_token") --&gt;</code></pre>
+        </div>
+        <div class="blueprint-col">
+          <span class="blueprint-col-label blueprint-label-future">With this pattern (what you author)</span>
+          <pre class="code-view blueprint-code" tabindex="0"><code>&lt;!-- Four-direction fragment pointers + isolated &lt;web-island&gt; iframe --&gt;
+&lt;a href="https://aifoc.us/hypermedia/#:~:text=StretchText%20and%20transclusion"&gt;
+  Cited span
+&lt;/a&gt;
+&lt;iframe id="web-island-frame" sandbox="allow-scripts"
+        src="/islands/seat-picker?mode=web-island"&gt;&lt;/iframe&gt;
+
+&lt;script type="module"&gt;
+  import { stretchTextLevels, encodeTrail } from "/lib/hypermedia-core.js";
+  const view = stretchTextLevels(section, 2);
+  location.hash = encodeTrail([{ title: section.heading, url: view.fragmentUrl, note }]);
+&lt;/script&gt;</code></pre>
+        </div>
+      </div>
+      <details class="blueprint-details" open>
+        <summary>Core Plumbing Required Today (Browser + Edge / Protocol Contract)</summary>
+        <pre class="code-view blueprint-code" tabindex="0"><code>// src/worker.ts + src/ssrf.ts — SSRF-shielded fetch with manual redirect checks &amp; 512 KiB cap
+let check = validatePublicHttpsUrl(targetRaw); // blocks 127.0.0.0/8, 10/8, 169.254/16, non-443
+const res = await fetch(currentUrl, { redirect: "manual" }); // re-validates every 3xx Location
+
+// public/app.js + public/lib/hypermedia-core.js — MessageChannel + ECDSA P-256 verification
+const channel = new MessageChannel();
+frame.contentWindow?.postMessage(
+  { type: "ISLAND_INIT", tokens: sanitizeDesignTokens(theme) }, "*", [channel.port2]
+);
+const valid = await verifyReceiptSignature(
+  signed.canonicalPayload, signed.signatureB64u, signed.publicKeyJwk
+);</code></pre>
+      </details>
+      <div class="blueprint-shifts">
+        <div class="blueprint-shift-card">
+          <span class="blueprint-shift-label">What disappears</span>
+          <p>Unisolated third-party <code>&lt;script&gt;</code> widgets sharing host storage, brittle ad-hoc scraping without SSRF guards, and server databases dedicated solely to storing reader trails.</p>
+        </div>
+        <div class="blueprint-shift-card">
+          <span class="blueprint-shift-label">What becomes explicit</span>
+          <p>Client-encoded fragment trails (<code>#:~:text=</code>, <code>#t=</code>, <code>#trail=</code>), strict IP/redirect allowlisting in <code>/api/fetch-doc</code>, sanitized <code>--island-*</code> theme tokens, and ECDSA P-256 receipts.</p>
+        </div>
+        <div class="blueprint-shift-card">
+          <span class="blueprint-shift-label">Platform gaps remaining</span>
+          <p>HTML lacks a built-in bidirectional transclusion primitive or native <code>&lt;web-island&gt;</code> contract for theme negotiation, intrinsic sizing, and tool calls without manual <code>MessageChannel</code> plumbing.</p>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer>
