@@ -53,3 +53,17 @@ test("extractReadableDoc parses sections, links, and strips scripts cleanly", ()
   assert.equal(doc.links.length, 2);
   assert.equal(doc.links[0].href, "https://aifoc.us/second-page");
 });
+
+test("extractReadableDoc decodes typographic and numeric HTML entities cleanly", () => {
+  const html = `
+    <html>
+      <head><title>Entity Test &mdash; Lab</title></head>
+      <body>
+        <p>It&rsquo;s a &ldquo;test&rdquo; of &#8217;numeric&#x2019; &amp; typographic entities&hellip;</p>
+      </body>
+    </html>
+  `;
+  const doc = extractReadableDoc(html, "https://aifoc.us/entities");
+  assert.equal(doc.title, "Entity Test — Lab");
+  assert.equal(doc.sections[0].text, 'It\'s a "test" of ’numeric’ & typographic entities...');
+});

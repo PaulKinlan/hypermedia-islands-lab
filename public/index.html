@@ -3,17 +3,30 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Hypermedia Islands Lab — Post-&lt;a&gt; Web Architecture</title>
+  <title>Hypermedia Islands Lab — Four-Direction Links &amp; &lt;web-island&gt; Bench</title>
+  <meta name="description" content="Explore bidirectional hypermedia (StretchText, backlinks, Text Fragments, Memex #trail URLs), 4-mode <web-island> composition over MessageChannel with ECDSA P-256 receipts, and PageRank simulation.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-  <header>
-    <div class="header-inner">
-      <div>
-        <h1>Hypermedia Islands Lab</h1>
-        <p class="subtitle">Four-direction hypermedia over arbitrary public HTTPS URLs, capability-isolated <code>&lt;web-island&gt;</code> composition over <code>MessageChannel</code> with ECDSA P-256 receipts, and link-graph transclusion economics.</p>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="eyebrow-row">
+        <div class="breadcrumb-links">
+          <span>Platform Probe 02</span>
+          <a href="https://aifoc.us/hypermedia/" target="_blank" rel="noopener">Essay: Hypermedia Was Always the Point</a>
+          <a href="https://aifoc.us/embedding/" target="_blank" rel="noopener">Essay: Embedding</a>
+          <a href="https://github.com/PaulKinlan/hypermedia-islands-lab" target="_blank" rel="noopener">GitHub Source</a>
+          <a href="/.well-known/web-island.json" target="_blank" rel="noopener">/.well-known/web-island.json</a>
+        </div>
+        <div class="session-pill" data-host-email="demo-user@aifoc.us">Host Session Fixture Active</div>
       </div>
-      <div class="badge badge-ok" data-host-email="demo-user@aifoc.us">Host Session Fixture Active</div>
+      <h1>Hypermedia Islands Lab</h1>
+      <p class="hero-thesis">
+        <strong>What this explores:</strong> The web standardized one link direction (<code>A -&gt; B</code> navigation) and leaves third-party interactive embeds without a cross-origin UI contract. Test bidirectional links, StretchText transclusion on live HTTPS URLs, and a capability-isolated <code>&lt;web-island&gt;</code> contract over <code>MessageChannel</code>.
+      </p>
     </div>
   </header>
 
@@ -21,144 +34,257 @@
     <nav class="tabs" role="tablist" aria-label="Hypermedia and Islands tabs">
       <button type="button" class="tab-btn" role="tab" aria-selected="true" data-tab="hypermedia">1. 4-Direction Hypermedia Surface</button>
       <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="islands">2. &lt;web-island&gt; 4-Mode Bench</button>
-      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="graph">3. Link-Graph vs. Transclusion Simulator</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="graph">3. Link-Graph vs. Transclusion</button>
     </nav>
 
+    <!-- TAB 1 -->
     <section id="tab-hypermedia" role="tabpanel">
-      <div class="panel">
-        <h2>Arbitrary URL &amp; Corpus Loader (SSRF-Guarded Edge Fetcher)</h2>
-        <p class="lead">Inspect preloaded hypermedia notes or fetch any public <code>https://</code> page via <code>/api/fetch-doc</code> (strict IP/private-range SSRF shield, 512 KiB stream limit).</p>
-        <div class="controls">
-          <label for="doc-a-select">Primary Card A:</label>
-          <select id="doc-a-select"></select>
-          <input type="url" id="custom-url-input" placeholder="https://aifoc.us/hypermedia/" style="min-width:280px;flex:1" value="https://aifoc.us/hypermedia/">
-          <button type="button" id="btn-fetch-url" class="action">Fetch Live URL into Card B</button>
+      <div class="guide-band">
+        <div class="panel" style="margin-bottom:0">
+          <h2>How This Works &amp; 3 Things To Try</h2>
+          <p class="lead">Pull any public <code>https://</code> page through our SSRF-shielded Cloudflare Worker (<code>/api/fetch-doc</code>), adjust inline StretchText depth, merge two documents with citation fragments, and save a trail into the URL hash.</p>
+          <ol class="experiments-list">
+            <li><strong>Fetch a live URL:</strong> Click <em>Fetch Live URL into Card B</em> (or test SSRF blocking by entering <code>http://127.0.0.1/</code>) to watch sections and links parse into Card B and the <strong>A &oplus; B Context Merger</strong>.</li>
+            <li><strong>StretchText &amp; Text Fragments:</strong> Drag the <em>Expansion Depth</em> slider (uses CSS View Transitions when supported) and inspect live <code>#:~:text=</code> links.</li>
+            <li><strong>Build a Memex <code>#trail=</code> URL:</strong> Click any quadrant on the Spatial SVG diagram or <em>+ Add to #trail=</em> to watch the shareable base64url URL fragment update live in the address bar.</li>
+          </ol>
         </div>
-        <div id="fetch-status" class="subtitle">Select a preset or fetch any live HTTPS document.</div>
+
+        <div class="panel" style="margin-bottom:0">
+          <h2>Four Link Directions Beyond <code>&lt;a&gt;</code></h2>
+          <div class="diagram-wrap">
+            <svg viewBox="0 0 560 155" width="100%" aria-label="Four link directions diagram">
+              <rect x="10" y="12" width="128" height="58" rx="6" fill="#eff6ff" stroke="#1d4ed8" />
+              <text x="74" y="34" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700" fill="#1e3a8a">A -&gt; B</text>
+              <text x="74" y="54" text-anchor="middle" font-family="Inter, sans-serif" font-size="10" fill="#57534e">Standard navigation</text>
+
+              <rect x="148" y="12" width="128" height="58" rx="6" fill="#dcfce7" stroke="#15803d" />
+              <text x="212" y="34" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700" fill="#14532d">A &lt;- B</text>
+              <text x="212" y="54" text-anchor="middle" font-family="Inter, sans-serif" font-size="10" fill="#57534e">StretchText &amp; merge</text>
+
+              <rect x="286" y="12" width="128" height="58" rx="6" fill="#fef3c7" stroke="#b45309" />
+              <text x="350" y="34" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700" fill="#92400e">B -&gt; A</text>
+              <text x="350" y="54" text-anchor="middle" font-family="Inter, sans-serif" font-size="10" fill="#57534e">Inbound backlinks</text>
+
+              <rect x="424" y="12" width="126" height="58" rx="6" fill="#ffffff" stroke="#161614" />
+              <text x="487" y="34" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700" fill="#161614">B &lt;- A</text>
+              <text x="487" y="54" text-anchor="middle" font-family="Inter, sans-serif" font-size="10" fill="#57534e">Reader #trail &amp; SVG</text>
+
+              <rect x="10" y="84" width="540" height="56" rx="6" fill="#ffffff" stroke="#cfc8b8" />
+              <text x="280" y="108" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="600" fill="#161614">Live SSRF Proxy (/api/fetch-doc) + Client State (#:~:text= , #trail= , AudioContext #t=)</text>
+              <text x="280" y="126" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#57534e">Blocks 127.0.0.0/8, 10/8, 169.254/16, HTTP, non-443 ports · Caps stream reads at 512 KiB</text>
+            </svg>
+          </div>
+        </div>
       </div>
 
-      <div class="split">
-        <div class="panel">
-          <h2>A &lt;- B StretchText Expansion &amp; View Transitions</h2>
-          <div class="controls">
-            <label for="stretch-depth">Expansion Depth (0–3):</label>
-            <input type="range" id="stretch-depth" min="0" max="3" value="2">
-            <span id="stretch-depth-label" class="badge badge-ok">Level 2</span>
-            <button type="button" id="btn-summarizer" class="secondary">Run Built-in Summarizer (if available)</button>
+      <div class="workspace-split">
+        <div>
+          <div class="panel">
+            <h2>Live Document Loader</h2>
+            <div class="controls">
+              <label for="doc-a-select"><strong>Card A:</strong></label>
+              <select id="doc-a-select"></select>
+              <input type="url" id="custom-url-input" placeholder="https://aifoc.us/hypermedia/" style="min-width:250px;flex:1" value="https://aifoc.us/hypermedia/">
+              <button type="button" id="btn-fetch-url" class="action">Fetch Live URL into Card B</button>
+            </div>
+            <div id="fetch-status" class="lead" style="margin:0">Ready. Select a corpus node or fetch any public HTTPS URL.</div>
           </div>
-          <div id="summarizer-status" class="subtitle" style="margin-bottom:10px"></div>
-          <div id="stretch-container"></div>
-        </div>
 
-        <div class="panel">
-          <h2>B -&gt; A Inbound Backlinks &amp; A -&gt; B Outbound Graph</h2>
-          <div id="backlinks-container"></div>
-          <h3 style="font-size:0.95rem;margin:14px 0 6px">Outbound Links from Active Card (Click to Transclude into Card B)</h3>
-          <div id="outbound-container"></div>
-        </div>
-      </div>
+          <div class="split">
+            <div class="panel">
+              <h3>A &lt;- B StretchText Expansion</h3>
+              <div class="controls">
+                <label for="stretch-depth">Depth (0–3):</label>
+                <input type="range" id="stretch-depth" min="0" max="3" value="2">
+                <span id="stretch-depth-label" class="badge badge-ok">Level 2</span>
+                <button type="button" id="btn-summarizer" class="secondary">Built-in Summarizer</button>
+              </div>
+              <div id="summarizer-status" class="lead"></div>
+              <div id="stretch-container"></div>
+            </div>
 
-      <div class="split">
-        <div class="panel">
-          <h2>A &oplus; B Context Merger &amp; <code>#:~:text=</code> Citations</h2>
-          <div id="context-merge-container"></div>
-        </div>
-
-        <div class="panel">
-          <h2>B &lt;- A Reader-Authored <code>#trail=</code> Memex Trail &amp; Rich Anchors</h2>
-          <div class="controls">
-            <button type="button" id="btn-copy-trail" class="secondary">Copy Shareable #trail= URL</button>
-            <button type="button" id="btn-clear-trail" class="secondary">Reset Trail</button>
-            <button type="button" id="btn-play-fragment" class="secondary">Play Audio #t=0.4,1.6 Fragment</button>
+            <div class="panel">
+              <h3>B -&gt; A Backlinks &amp; A -&gt; B Outbound</h3>
+              <div id="backlinks-container"></div>
+              <h3 style="margin:12px 0 6px">Outbound Links (Click to Transclude B)</h3>
+              <div id="outbound-container"></div>
+            </div>
           </div>
-          <div id="trail-url-preview" class="badge badge-warn" style="margin-bottom:10px;max-width:100%;overflow:hidden;text-overflow:ellipsis"></div>
-          <div id="trail-list" style="margin-bottom:12px"></div>
-          <h3 style="font-size:0.9rem;margin:0 0 6px">Interactive Spatial SVG Concept Anchor Map (Click region to append to trail)</h3>
-          <svg id="spatial-svg" viewBox="0 0 420 140" width="100%" style="background:#080d18;border:1px solid var(--border);border-radius:6px">
-            <g class="svg-region" data-region="A -> B Navigational Anchor" style="cursor:pointer">
-              <rect x="12" y="16" width="185" height="48" rx="6" fill="#172554" stroke="#38bdf8" />
-              <text x="24" y="44" fill="#e0f2fe" font-size="12" font-family="monospace">1. A -> B Navigation</text>
-            </g>
-            <g class="svg-region" data-region="A <- B StretchText Transclusion" style="cursor:pointer">
-              <rect x="220" y="16" width="188" height="48" rx="6" fill="#064e3b" stroke="#34d399" />
-              <text x="232" y="44" fill="#d1fae5" font-size="12" font-family="monospace">2. A &lt;- B Transclusion</text>
-            </g>
-            <g class="svg-region" data-region="B -> A Inbound Backlink" style="cursor:pointer">
-              <rect x="12" y="76" width="185" height="48" rx="6" fill="#4c1d95" stroke="#a78bfa" />
-              <text x="24" y="104" fill="#ede9fe" font-size="12" font-family="monospace">3. B -&gt; A Backlinks</text>
-            </g>
-            <g class="svg-region" data-region="B <- A Spatial &amp; Media Anchor" style="cursor:pointer">
-              <rect x="220" y="76" width="188" height="48" rx="6" fill="#78350f" stroke="#fbbf24" />
-              <text x="232" y="104" fill="#fef3c7" font-size="12" font-family="monospace">4. B &lt;- A Spatial / #t=</text>
-            </g>
-          </svg>
+
+          <div class="split">
+            <div class="panel">
+              <h3>A &oplus; B Context Merger</h3>
+              <div id="context-merge-container"></div>
+            </div>
+
+            <div class="panel">
+              <h3>B &lt;- A Memex <code>#trail=</code> &amp; Rich Anchors</h3>
+              <div class="controls">
+                <button type="button" id="btn-copy-trail" class="secondary">Copy #trail= URL</button>
+                <button type="button" id="btn-clear-trail" class="secondary">Reset Trail</button>
+                <button type="button" id="btn-play-fragment" class="secondary">Play Audio #t=0.4,1.6</button>
+              </div>
+              <div id="trail-url-preview" class="badge badge-warn" style="margin-bottom:10px;max-width:100%;overflow:hidden;text-overflow:ellipsis"></div>
+              <div id="trail-list" style="margin-bottom:10px"></div>
+              <p class="lead">Click any diagram quadrant below to append a spatial anchor to your trail:</p>
+              <svg id="spatial-svg" viewBox="0 0 420 132" width="100%" style="background:var(--surface-subtle);border:1px solid var(--hairline-strong);border-radius:6px">
+                <g class="svg-region" data-region="A -> B Navigational Anchor" style="cursor:pointer">
+                  <rect x="10" y="12" width="192" height="48" rx="6" fill="#eff6ff" stroke="#1d4ed8" />
+                  <text x="22" y="40" fill="#1e3a8a" font-size="11.5" font-family="JetBrains Mono, monospace">1. A -&gt; B Navigation</text>
+                </g>
+                <g class="svg-region" data-region="A <- B StretchText Transclusion" style="cursor:pointer">
+                  <rect x="218" y="12" width="192" height="48" rx="6" fill="#dcfce7" stroke="#15803d" />
+                  <text x="230" y="40" fill="#14532d" font-size="11.5" font-family="JetBrains Mono, monospace">2. A &lt;- B Transclusion</text>
+                </g>
+                <g class="svg-region" data-region="B -> A Inbound Backlink" style="cursor:pointer">
+                  <rect x="10" y="72" width="192" height="48" rx="6" fill="#fef3c7" stroke="#b45309" />
+                  <text x="22" y="100" fill="#92400e" font-size="11.5" font-family="JetBrains Mono, monospace">3. B -&gt; A Backlinks</text>
+                </g>
+                <g class="svg-region" data-region="B <- A Spatial &amp; Media Anchor" style="cursor:pointer">
+                  <rect x="218" y="72" width="192" height="48" rx="6" fill="#ffffff" stroke="#161614" />
+                  <text x="230" y="100" fill="#161614" font-size="11.5" font-family="JetBrains Mono, monospace">4. B &lt;- A Spatial / #t=</text>
+                </g>
+              </svg>
+            </div>
+          </div>
         </div>
+
+        <aside class="inspector-pane" aria-label="Hypermedia code and URL inspector">
+          <h2>Hypermedia Code &amp; URL State</h2>
+          <p class="inspector-sub">Live SSRF guard rules, <code>#:~:text=</code> encoder, and serialized <code>#trail=</code> state. <a style="color:#93c5fd" href="https://github.com/PaulKinlan/hypermedia-islands-lab/blob/main/src/ssrf.ts" target="_blank" rel="noopener">View src/ssrf.ts</a></p>
+
+          <details class="wire-section" name="wire-hm" open>
+            <summary>1. Live Decoded #trail= JSON &amp; Fragment Output</summary>
+            <pre id="hm-wire-state" class="code-view"></pre>
+          </details>
+
+          <details class="wire-section" name="wire-hm">
+            <summary>2. Edge SSRF Proxy + Entity Decoder (src/ssrf.ts)</summary>
+            <pre id="hm-code-ssrf" class="code-view"></pre>
+          </details>
+        </aside>
       </div>
     </section>
 
+    <!-- TAB 2 -->
     <section id="tab-islands" class="hidden" role="tabpanel">
+      <div class="guide-band">
+        <div class="panel" style="margin-bottom:0">
+          <h2>How &lt;web-island&gt; Differs From Alternatives</h2>
+          <p class="lead">Every box below renders the same interactive seat-picker capability using four web architectures. Compare isolation, visual theming, tool invocation, and cryptographic origin signing side-by-side.</p>
+          <ol class="experiments-list">
+            <li><strong>Inspect the Mode 3 DOM/storage leak:</strong> Look at <em>Mode 3: Raw Custom Element</em>—without an iframe boundary, the third-party script prints this page's <code>data-host-email</code> and <code>localStorage</code> directly.</li>
+            <li><strong>Switch Host Design Tokens dynamically:</strong> Change <em>Host Design Tokens</em> to <em>Editorial Paper</em> or <em>Terminal Amber</em>—Mode 4 updates over <code>MessageChannel</code> using allowlisted tokens while staying opaque.</li>
+            <li><strong>Verify ECDSA P-256 Receipt &amp; Tamper Check:</strong> Click <em>WebMCP: select_seat("B1")</em> then <em>WebMCP: checkout_with_passkey_demo()</em>, then click <em>Tamper 1 Byte &amp; Re-Verify</em> to watch <code>crypto.subtle.verify()</code> fail cleanly.</li>
+          </ol>
+        </div>
+
+        <div class="panel" style="margin-bottom:0">
+          <h2>Four Composition Trust Boundaries</h2>
+          <div class="diagram-wrap">
+            <svg viewBox="0 0 560 155" width="100%" aria-label="4 composition modes diagram">
+              <rect x="8" y="14" width="128" height="126" rx="6" fill="#ffffff" stroke="#cfc8b8" />
+              <text x="72" y="36" text-anchor="middle" font-family="Inter, sans-serif" font-size="10.5" font-weight="700" fill="#161614">1. Classic &lt;iframe&gt;</text>
+              <text x="72" y="60" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="#15803d">+ Origin Isolated</text>
+              <text x="72" y="80" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="#b91c1c">- Fixed height</text>
+              <text x="72" y="100" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="#b91c1c">- Unstyled theme</text>
+
+              <rect x="146" y="14" width="128" height="126" rx="6" fill="#ffffff" stroke="#cfc8b8" />
+              <text x="210" y="36" text-anchor="middle" font-family="Inter, sans-serif" font-size="10.5" font-weight="700" fill="#161614">2. Scraped HTML</text>
+              <text x="210" y="60" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="#15803d">+ Native CSS match</text>
+              <text x="210" y="80" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="#b91c1c">- No origin auth</text>
+              <text x="210" y="100" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="#b91c1c">- Stale interactions</text>
+
+              <rect x="284" y="14" width="128" height="126" rx="6" fill="#fee2e2" stroke="#b91c1c" />
+              <text x="348" y="36" text-anchor="middle" font-family="Inter, sans-serif" font-size="10.5" font-weight="700" fill="#7f1d1d">3. Raw Web Comp</text>
+              <text x="348" y="60" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="#15803d">+ Matches host CSS</text>
+              <text x="348" y="80" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="#b91c1c">! Reads host DOM</text>
+              <text x="348" y="100" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="#b91c1c">! Reads localStorage</text>
+
+              <rect x="422" y="14" width="130" height="126" rx="6" fill="#dcfce7" stroke="#15803d" stroke-width="1.5" />
+              <text x="487" y="36" text-anchor="middle" font-family="Inter, sans-serif" font-size="10.5" font-weight="700" fill="#14532d">4. &lt;web-island&gt;</text>
+              <text x="487" y="60" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="#15803d">+ Opaque sandbox</text>
+              <text x="487" y="80" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="#15803d">+ Token + RO sync</text>
+              <text x="487" y="100" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="#15803d">+ ECDSA WebMCP</text>
+            </svg>
+          </div>
+        </div>
+      </div>
+
       <div class="panel">
-        <h2><code>&lt;web-island&gt;</code> Four-Mode Composability Bench</h2>
-        <p class="lead">Compares four UI composition models side-by-side: Classic <code>&lt;iframe&gt;</code>, Host Synthesized HTML, Unisolated Custom Element (ambient secret leak), and the proposed <code>&lt;web-island&gt;</code> over <code>MessageChannel</code> with ECDSA P-256 receipts.</p>
         <div class="controls">
-          <label for="theme-select">Host Design Tokens:</label>
+          <label for="theme-select"><strong>Host Design Tokens:</strong></label>
           <select id="theme-select">
-            <option value="slate">Dark Slate (--island-accent: #38bdf8)</option>
             <option value="editorial">Editorial Paper (--island-bg: #f8fafc)</option>
+            <option value="slate">Dark Slate (--island-accent: #38bdf8)</option>
             <option value="amber">Terminal Amber (--island-accent: #f59e0b)</option>
           </select>
           <button type="button" id="btn-tool-list" class="secondary">WebMCP: list_seats()</button>
           <button type="button" id="btn-tool-select" class="secondary">WebMCP: select_seat("B1")</button>
           <button type="button" id="btn-tool-checkout" class="action">WebMCP: checkout_with_passkey_demo()</button>
-          <a href="/.well-known/web-island.json" target="_blank" rel="noopener">Inspect /.well-known/web-island.json</a>
         </div>
       </div>
 
-      <div class="split">
-        <div class="panel">
-          <h3>Mode 1: Classic Opaque Frame</h3>
-          <p class="lead">Isolated origin, fixed hardcoded height, no theme integration or tool channel.</p>
-          <iframe class="island-frame" style="height:220px" sandbox="allow-scripts" title="Mode 1 Classic Frame" src="/islands/seat-picker?mode=classic"></iframe>
-        </div>
-
-        <div class="panel">
-          <h3>Mode 2: Host-Synthesized HTML (Scraped)</h3>
-          <p class="lead">Matches host CSS natively, but loses direct cryptographic origin authentication with the issuer.</p>
-          <div class="card-box" id="mode2-box">
-            <div style="margin-bottom:8px"><strong>Host-Rendered Replica Grid</strong></div>
-            <div class="controls">
-              <button type="button" class="secondary" id="btn-mode2-fail">Attempt Direct Issuer Checkout (Fails Origin Binding)</button>
-            </div>
-            <div id="mode2-status" class="subtitle">Reconstructed DOM contains zero island session authority.</div>
+      <div class="workspace-split">
+        <div class="split">
+          <div class="panel">
+            <h3>Mode 1: Classic Opaque Frame</h3>
+            <p class="lead">Origin isolated, hardcoded height, ignores host tokens.</p>
+            <iframe class="island-frame" style="height:220px" sandbox="allow-scripts" title="Mode 1 Classic Frame" src="/islands/seat-picker?mode=classic"></iframe>
           </div>
-        </div>
 
-        <div class="panel">
-          <h3>Mode 3: Raw Same-Origin Custom Element</h3>
-          <p class="lead">Matches styling, but shares host <code>document</code> and <code>localStorage</code> with third-party widget code.</p>
-          <div id="mode3-mount"></div>
-        </div>
+          <div class="panel">
+            <h3>Mode 2: Scraped / Synthesized HTML</h3>
+            <p class="lead">Adopts host styles locally but lacks origin key custody.</p>
+            <div class="card-box">
+              <strong>Host-Rendered Replica Grid</strong>
+              <div class="controls" style="margin-top:8px">
+                <button type="button" class="secondary" id="btn-mode2-fail">Attempt Direct Issuer Checkout</button>
+              </div>
+              <div id="mode2-status" class="lead" style="margin:0">No remote session key custody inside scraped host DOM.</div>
+            </div>
+          </div>
 
-        <div class="panel">
-          <h3>Mode 4: Proposed <code>&lt;web-island&gt;</code> Contract Frame</h3>
-          <p class="lead">Opaque <code>sandbox="allow-scripts"</code> + <code>MessageChannel</code> tokens, <code>ResizeObserver</code> height sync, and WebMCP tool calls.</p>
-          <iframe id="web-island-frame" class="island-frame" style="height:210px" sandbox="allow-scripts" title="Mode 4 Web Island Frame" src="/islands/seat-picker?mode=web-island"></iframe>
-          <div class="card-box" style="margin-top:10px">
-            <strong>Live Receipt &amp; ECDSA P-256 <code>crypto.subtle.verify()</code> Audit</strong>
-            <div class="controls" style="margin-top:8px">
+          <div class="panel">
+            <h3>Mode 3: Raw Same-Origin Custom Element</h3>
+            <p class="lead">Shares host DOM &amp; storage without a sandbox barrier.</p>
+            <div id="mode3-mount"></div>
+          </div>
+
+          <div class="panel">
+            <h3>Mode 4: Proposed <code>&lt;web-island&gt;</code> Frame</h3>
+            <p class="lead"><code>sandbox="allow-scripts"</code> + <code>MessageChannel</code> tokens, sizing, and ECDSA receipts.</p>
+            <iframe id="web-island-frame" class="island-frame" style="height:210px" sandbox="allow-scripts" title="Mode 4 Web Island Frame" src="/islands/seat-picker?mode=web-island"></iframe>
+            <div class="controls" style="margin-top:10px">
               <span id="verify-badge" class="badge badge-warn">No receipt issued yet</span>
               <button type="button" id="btn-tamper-verify" class="secondary" disabled>Tamper 1 Byte &amp; Re-Verify</button>
             </div>
-            <pre id="island-log" class="log">Waiting for MessageChannel handshake...</pre>
           </div>
         </div>
+
+        <aside class="inspector-pane" aria-label="MessageChannel and WebCrypto code inspector">
+          <h2>Code &amp; MessageChannel Inspector</h2>
+          <p class="inspector-sub">Live postMessage / MessageChannel frames and WebCrypto ECDSA P-256 verification. <a style="color:#93c5fd" href="https://github.com/PaulKinlan/hypermedia-islands-lab/blob/main/public/lib/hypermedia-core.js" target="_blank" rel="noopener">View hypermedia-core.js</a></p>
+
+          <details class="wire-section" name="wire-isl" open>
+            <summary>1. Live MessageChannel Packet Wire</summary>
+            <pre id="island-log" class="code-view">Waiting for MessageChannel handshake...</pre>
+          </details>
+
+          <details class="wire-section" name="wire-isl">
+            <summary>2. Host Verification Code (crypto.subtle.verify)</summary>
+            <pre id="island-code-verify" class="code-view"></pre>
+          </details>
+        </aside>
       </div>
     </section>
 
+    <!-- TAB 3 -->
     <section id="tab-graph" class="hidden" role="tabpanel">
       <div class="panel">
-        <h2>Link-Graph vs. Transclusion &amp; Crawl-Gate Simulator</h2>
-        <p class="lead">Models how open outbound links compete with inline transclusion absorption, paywall gating, and AI direct-answer synthesis across a 6-node publisher graph.</p>
+        <h2>Link-Graph vs. Transclusion &amp; Crawl-Gate Simulation</h2>
+        <p class="lead">Calculates steady-state PageRank authority (25 iterations, base damping <code>0.85</code>) and publisher referral click-through retention as inline transclusion, login/paywall gating, and direct answer absorption increase.</p>
         <div class="controls">
           <label>Transclusion Ratio <input type="range" id="sim-transclusion" min="0" max="100" value="30"> <code id="val-transclusion">30%</code></label>
           <label>Paywall / Login Ratio <input type="range" id="sim-paywall" min="0" max="80" value="15"> <code id="val-paywall">15%</code></label>
@@ -166,17 +292,17 @@
         </div>
         <div id="sim-totals" class="controls"></div>
         <div class="split">
-          <div class="panel" style="background:var(--panel-elevated)">
-            <svg id="graph-svg" viewBox="0 0 420 280" width="100%" style="background:#080d18;border:1px solid var(--border);border-radius:6px"></svg>
+          <div class="diagram-wrap">
+            <svg id="graph-svg" viewBox="0 0 420 280" width="100%"></svg>
           </div>
-          <div class="panel" style="background:var(--panel-elevated);overflow:auto">
+          <div style="overflow:auto">
             <table>
               <thead>
                 <tr>
-                  <th>Node</th>
-                  <th>Status</th>
+                  <th>Publisher Node</th>
+                  <th>Access</th>
                   <th>Open Score</th>
-                  <th>Referral Retention</th>
+                  <th>Referral Retained</th>
                   <th>Delta</th>
                 </tr>
               </thead>
@@ -189,7 +315,7 @@
   </main>
 
   <footer>
-    No external CDNs or third-party tracking assets. All <code>#trail=</code> links and ECDSA P-256 verification execute cleanly in-browser against Worker edge APIs.
+    Zero external UI dependencies. Inspect Worker endpoints <code>/.well-known/web-island.json</code> and <code>/api/fetch-doc</code> directly.
   </footer>
 
   <script type="module" src="/app.js"></script>
