@@ -335,6 +335,13 @@
         <span class="blueprint-eyebrow">Developer Code &amp; Future of Web Development</span>
         <h2>What You Actually Write With This Pattern</h2>
         <p class="blueprint-intro">Extending unidirectional links with client-encoded fragment trails, StretchText expansion, SSRF-validated server extraction, and sandboxed <code>&lt;web-island&gt;</code> embeds communicating over typed <code>MessageChannel</code> ports.</p>
+        <div class="blueprint-files" aria-label="Real implementation source files">
+          <span class="blueprint-files-label">Real source files:</span>
+          <a class="blueprint-file-link" href="https://github.com/PaulKinlan/hypermedia-islands-lab/blob/main/public/index.html" target="_blank" rel="noopener noreferrer">public/index.html</a>
+          <a class="blueprint-file-link" href="https://github.com/PaulKinlan/hypermedia-islands-lab/blob/main/public/lib/hypermedia-core.js" target="_blank" rel="noopener noreferrer">public/lib/hypermedia-core.js</a>
+          <a class="blueprint-file-link" href="https://github.com/PaulKinlan/hypermedia-islands-lab/blob/main/public/app.js" target="_blank" rel="noopener noreferrer">public/app.js</a>
+          <a class="blueprint-file-link" href="https://github.com/PaulKinlan/hypermedia-islands-lab/blob/main/src/ssrf.ts" target="_blank" rel="noopener noreferrer">src/ssrf.ts</a>
+        </div>
       </div>
       <div class="blueprint-compare">
         <div class="blueprint-col">
@@ -363,6 +370,44 @@
 &lt;/script&gt;</code></pre>
         </div>
       </div>
+      <details class="blueprint-details blueprint-setup" open>
+        <summary>Complete Page Setup: Real Definition, HTML Markup &amp; Wiring</summary>
+        <p class="blueprint-setup-note">End-to-end wiring from <code>public/index.html</code>, <code>public/lib/hypermedia-core.js</code>, <code>public/app.js</code>, <code>src/ssrf.ts</code>, and <code>src/worker.ts</code>: the page renders StretchText depth controls, serializes <code>#trail=</code> fragments, compares all four embedding isolation modes, and proxies external HTTPS reads through SSRF validation on <code>/api/fetch-doc</code>.</p>
+        <pre class="code-view blueprint-code" tabindex="0"><code>&lt;!-- 1. Page HTML Setup (public/index.html: StretchText + 4 Isolation Modes) --&gt;
+&lt;input type="range" id="stretch-depth" min="0" max="3" value="2"&gt;
+&lt;div id="stretch-container"&gt;&lt;/div&gt;
+&lt;iframe class="island-frame" sandbox="allow-scripts" src="/islands/seat-picker?mode=classic"&gt;&lt;/iframe&gt; &lt;!-- Mode 1 --&gt;
+&lt;div id="mode2-status"&gt;No remote session key custody inside scraped host DOM.&lt;/div&gt;               &lt;!-- Mode 2 --&gt;
+&lt;div id="mode3-mount"&gt;&lt;/div&gt;                                                                     &lt;!-- Mode 3 (&lt;raw-seat-widget&gt;) --&gt;
+&lt;iframe id="web-island-frame" class="island-frame" sandbox="allow-scripts" src="/islands/seat-picker?mode=web-island"&gt;&lt;/iframe&gt; &lt;!-- Mode 4 --&gt;
+&lt;script type="module" src="/app.js"&gt;&lt;/script&gt;
+
+// 2. Concrete Trail, Island Manifest, Theme Tokens &amp; SSRF Policy (hypermedia-core.js, app.js, ssrf.ts)
+const THEMES = {
+  editorial: { "--island-bg": "#f8fafc", "--island-fg": "#0f172a", "--island-accent": "#1d4ed8", "--island-radius": "6px" },
+  slate: { "--island-bg": "#161d2f", "--island-fg": "#e2e8f0", "--island-accent": "#38bdf8", "--island-radius": "8px" },
+  amber: { "--island-bg": "#1c1917", "--island-fg": "#fef3c7", "--island-accent": "#f59e0b", "--island-radius": "10px" },
+};
+// GET /.well-known/web-island.json -&gt; schema: "https://aifoc.us/schemas/web-island-v0", sandbox: "allow-scripts",
+// channelProtocol: "web-island-messagechannel-v1", tools: ["list_seats", "select_seat", "checkout_with_passkey_demo"]
+// encodeTrail(steps) -&gt; `#trail=${utf8ToB64Url(JSON.stringify(normalized))}` (title, url, note)
+const BLOCKED_HOSTNAMES = new Set(["localhost", "ip6-localhost", "ip6-loopback", "metadata.google.internal", "metadata"]);
+
+// 3. Page Bootstrap, SSRF-Checked /api/fetch-doc &amp; MessageChannel Wiring
+const res = await fetch(`/api/fetch-doc?url=${encodeURIComponent(rawUrl)}`);
+// src/worker.ts + src/ssrf.ts: validatePublicHttpsUrl(targetRaw) enforces https://, port 443, no IPv4/IPv6 private CIDR,
+// follows up to 4 redirect: "manual" hops re-validating every Location, caps body at 524288 bytes -&gt; extractReadableDoc()
+const expanded = stretchTextLevels(section, hyperState.stretchDepth);
+history.replaceState(null, "", encodeTrail(hyperState.trail));
+
+const channel = new MessageChannel();
+channel.port1.onmessage = async (event) =&gt; {
+  if (event.data?.type === "CHECKOUT_RECEIPT") {
+    await verifyReceiptSignature(event.data.signed.canonicalPayload, event.data.signed.signatureB64u, event.data.signed.publicKeyJwk);
+  }
+};
+frame.contentWindow?.postMessage({ type: "ISLAND_INIT", tokens: sanitizeDesignTokens(THEMES[theme]) }, "*", [channel.port2]);</code></pre>
+      </details>
       <details class="blueprint-details" open>
         <summary>Core Plumbing Required Today (Browser + Edge / Protocol Contract)</summary>
         <pre class="code-view blueprint-code" tabindex="0"><code>// src/worker.ts + src/ssrf.ts — SSRF-shielded fetch with manual redirect checks &amp; 512 KiB cap
