@@ -9,6 +9,7 @@ import {
   stretchTextLevels,
   verifyReceiptSignature,
 } from "/lib/hypermedia-core.js";
+import { highlightElement } from "/lib/syntax-highlight.js";
 
 function el(tag, attrs = {}, children = []) {
   const node = document.createElement(tag);
@@ -32,26 +33,9 @@ function clearNode(node) {
   while (node.firstChild) node.removeChild(node.firstChild);
 }
 
-function renderHighlightedCode(preEl, lines) {
-  clearNode(preEl);
-  lines.forEach((line, idx) => {
-    const tokens = line.split(/(\/\/.*$|'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|\b(?:const|let|async|await|try|catch|new|return|export|function|class|if|else|throw)\b|\b\d+\b)/g);
-    for (const tok of tokens) {
-      if (!tok) continue;
-      if (tok.startsWith("//")) {
-        preEl.appendChild(el("span", { className: "tok-com" }, tok));
-      } else if (tok.startsWith("'") || tok.startsWith('"')) {
-        preEl.appendChild(el("span", { className: "tok-str" }, tok));
-      } else if (/^(const|let|async|await|try|catch|new|return|export|function|class|if|else|throw)$/.test(tok)) {
-        preEl.appendChild(el("span", { className: "tok-kw" }, tok));
-      } else if (/^\d+$/.test(tok)) {
-        preEl.appendChild(el("span", { className: "tok-num" }, tok));
-      } else {
-        preEl.appendChild(document.createTextNode(tok));
-      }
-    }
-    if (idx < lines.length - 1) preEl.appendChild(document.createTextNode("\n"));
-  });
+// Highlight static blueprint snippets via CSP-safe DOM tokenization.
+for (const codeEl of document.querySelectorAll(".blueprint-code code")) {
+  highlightElement(codeEl, codeEl.textContent || "", codeEl.dataset.lang || "js");
 }
 
 // Seed synthetic fixture in host localStorage purely to illustrate Mode 3 ambient leakage.
@@ -81,6 +65,7 @@ const hyperState = {
   stretchDepth: 2,
   trail: decodeTrail(window.location.hash),
   liveSummaries: new Map(),
+  lastDiagnostics: null,
 };
 
 if (hyperState.trail.length === 0) {
@@ -105,6 +90,36 @@ docASelect.addEventListener("change", () => {
   }
 });
 
+function renderFetchDiagnostics(diag) {
+  const strip = document.getElementById("fetch-diagnostics");
+  clearNode(strip);
+  if (!diag) return;
+
+  strip.appendChild(
+    el(
+      "span",
+      { className: `badge ${diag.xFrameOptions ? "badge-warn" : "badge-ok"}` },
+      `X-Frame-Options: ${diag.xFrameOptions || "none"}`,
+    ),
+  );
+  strip.appendChild(
+    el(
+      "span",
+      { className: `badge ${diag.cspFrameAncestors ? "badge-warn" : "badge-ok"}` },
+      `CSP frame-ancestors: ${diag.cspFrameAncestors || "not set"}`,
+    ),
+  );
+  strip.appendChild(
+    el(
+      "span",
+      { className: `badge ${diag.likelyJsHydrated ? "badge-danger" : "badge-ok"}` },
+      diag.likelyJsHydrated
+        ? `Hydration risk (${diag.extractedWords} words extracted)`
+        : `Static HTML readable (${diag.extractedWords} words)`,
+    ),
+  );
+}
+
 async function loadExternalUrlIntoCardB(rawUrl) {
   const statusEl = document.getElementById("fetch-status");
   statusEl.textContent = `Fetching ${rawUrl} via /api/fetch-doc...`;
@@ -112,10 +127,15 @@ async function loadExternalUrlIntoCardB(rawUrl) {
     const res = await fetch(`/api/fetch-doc?url=${encodeURIComponent(rawUrl)}`);
     const data = await res.json();
     if (!res.ok) {
+      hyperState.lastDiagnostics = { blocked: true, status: res.status, error: data.error || "Rejected", url: rawUrl };
+      renderFetchDiagnostics(null);
       statusEl.textContent = `SSRF / Origin Shield blocked (${res.status}): ${data.error || "Rejected"}`;
+      renderTrail();
       return;
     }
     hyperState.docB = data;
+    hyperState.lastDiagnostics = data.diagnostics || null;
+    renderFetchDiagnostics(hyperState.lastDiagnostics);
     statusEl.textContent = `Loaded '${data.title}' (${data.sections.length} sections, ${data.bytesRead} bytes${data.truncated ? ", capped at 512 KiB" : ""}).`;
     renderHypermediaView();
   } catch (err) {
@@ -127,6 +147,15 @@ document.getElementById("btn-fetch-url").addEventListener("click", () => {
   const val = document.getElementById("custom-url-input").value.trim();
   if (val) loadExternalUrlIntoCardB(val);
 });
+
+for (const presetBtn of document.querySelectorAll("[data-probe-url]")) {
+  presetBtn.addEventListener("click", () => {
+    const targetUrl = presetBtn.getAttribute("data-probe-url") || "";
+    const input = document.getElementById("custom-url-input");
+    input.value = targetUrl;
+    if (targetUrl) loadExternalUrlIntoCardB(targetUrl);
+  });
+}
 
 const depthInput = document.getElementById("stretch-depth");
 depthInput.addEventListener("input", () => {
@@ -165,18 +194,18 @@ function renderStretchAndMerge() {
   clearNode(container);
   for (const sec of hyperState.docA.sections) {
     const expanded = stretchTextLevels(sec, hyperState.stretchDepth);
-    const liveAi = hyperState.liveSummaries.get(sec.id);
+    const liveSummary = hyperState.liveSummaries.get(sec.id);
     const fragUrl = buildTextFragmentUrl(hyperState.docA.url, expanded.text);
 
     container.appendChild(
       el("div", { className: "stretch-item" }, [
         el("strong", {}, sec.heading),
-        el("p", { style: "margin:4px 0 6px;font-size:0.88rem" }, expanded.text),
-        liveAi
-          ? el("p", { style: "margin:4px 0;color:var(--ok);font-size:0.82rem" }, `Built-in Summarizer: ${liveAi}`)
+        el("p", { className: "stretch-text" }, expanded.text),
+        liveSummary
+          ? el("p", { className: "stretch-ai" }, `Built-in Summarizer: ${liveSummary}`)
           : null,
         el("div", { className: "controls" }, [
-          el("a", { href: fragUrl, target: "_blank", rel: "noopener" }, "Text Fragment #:~:text="),
+          el("a", { href: fragUrl, target: "_blank", rel: "noopener noreferrer" }, "Text Fragment #:~:text="),
           el(
             "button",
             {
@@ -197,13 +226,13 @@ function renderStretchAndMerge() {
   mergeBox.appendChild(
     el("div", { className: "card-box" }, [
       el("strong", {}, merged.title),
-      el("p", { style: "font-size:0.86rem;margin:6px 0" }, merged.combinedSummary),
+      el("p", { className: "merge-summary" }, merged.combinedSummary),
       el(
         "div",
         {},
         merged.citations.map((c) =>
-          el("div", { style: "font-size:0.8rem;margin-top:4px" }, [
-            el("a", { href: c.fragmentUrl, target: "_blank", rel: "noopener" }, `[${c.source} / ${c.heading}]`),
+          el("div", { className: "merge-citation" }, [
+            el("a", { href: c.fragmentUrl, target: "_blank", rel: "noopener noreferrer" }, `[${c.source} / ${c.heading}]`),
             ` ${c.lead}`,
           ]),
         ),
@@ -227,7 +256,7 @@ function renderLinksPanels() {
     for (const src of backlinks) {
       backContainer.appendChild(
         el("div", { className: "card-box" }, [
-          el("div", { style: "margin-bottom:6px;font-size:0.86rem" }, `${src.title} links here (${src.url}).`),
+          el("div", { className: "backlink-desc" }, `${src.title} links here (${src.url}).`),
           el(
             "button",
             {
@@ -251,8 +280,8 @@ function renderLinksPanels() {
   const links = (hyperState.docB.links && hyperState.docB.links.length > 0 ? hyperState.docB.links : hyperState.docA.links).slice(0, 7);
   for (const link of links) {
     outContainer.appendChild(
-      el("div", { className: "controls", style: "margin-bottom:6px" }, [
-        el("a", { href: link.href, target: "_blank", rel: "noopener", style: "flex:1;font-size:0.82rem" }, link.text || link.href),
+      el("div", { className: "controls outbound-row" }, [
+        el("a", { href: link.href, target: "_blank", rel: "noopener noreferrer", className: "outbound-link" }, link.text || link.href),
         el(
           "button",
           {
@@ -283,34 +312,40 @@ function renderTrail() {
   hyperState.trail.forEach((step, idx) => {
     list.appendChild(
       el("div", { className: "card-box" }, [
-        el("strong", { style: "font-size:0.86rem" }, `${idx + 1}. ${step.title}`),
-        el("div", { style: "font-size:0.78rem;color:var(--ink-muted)" }, step.note),
-        el("a", { href: step.url, target: "_blank", rel: "noopener", style: "font-size:0.76rem" }, step.url),
+        el("strong", { className: "trail-title" }, `${idx + 1}. ${step.title}`),
+        el("div", { className: "trail-note" }, step.note),
+        el("a", { href: step.url, target: "_blank", rel: "noopener noreferrer", className: "trail-url" }, step.url),
       ]),
     );
   });
 
-  document.getElementById("hm-wire-state").textContent = JSON.stringify(
+  const wireJson = JSON.stringify(
     {
       activeHash: hash.slice(0, 72) + (hash.length > 72 ? "..." : ""),
       cardATitle: hyperState.docA.title,
       cardBTitle: hyperState.docB.title,
+      lastFetchDiagnostics: hyperState.lastDiagnostics,
       trailSteps: hyperState.trail,
     },
     null,
     2,
   );
+  highlightElement(document.getElementById("hm-wire-state"), wireJson, "json");
 }
 
-renderHighlightedCode(document.getElementById("hm-code-ssrf"), [
-  "// src/ssrf.ts — edge SSRF guard executed before fetch()",
-  "const check = validatePublicHttpsUrl(rawUrl);",
-  "// Rejects loopback, 10/8, 172.16/12, 192.168/16, 169.254/16,",
-  "// IPv6 ULA/link-local, embedded credentials, non-443 ports.",
-  "// Redirects use redirect: 'manual' and re-check every Location hop.",
-  "const { text, truncated } = await readCappedBytes(res.body, 524288);",
-  "return extractReadableDoc(text, currentUrl);",
-]);
+highlightElement(
+  document.getElementById("hm-code-ssrf"),
+  [
+    "// src/ssrf.ts — edge SSRF guard executed before fetch()",
+    "const check = validatePublicHttpsUrl(rawUrl);",
+    "// Rejects loopback, 10/8, 172.16/12, 192.168/16, 169.254/16,",
+    "// IPv6 ULA/link-local, embedded credentials, non-443 ports.",
+    "// Redirects use redirect: 'manual' and re-check every Location hop.",
+    "const { text, truncated } = await readCappedBytes(res.body, 524288);",
+    "return extractReadableDoc(text, currentUrl);",
+  ].join("\n"),
+  "js",
+);
 
 document.getElementById("btn-copy-trail").addEventListener("click", async () => {
   try {
@@ -327,13 +362,20 @@ document.getElementById("btn-clear-trail").addEventListener("click", () => {
 });
 
 for (const regionEl of document.querySelectorAll("#spatial-svg .svg-region")) {
-  regionEl.addEventListener("click", () => {
+  const appendSpatialAnchor = () => {
     const label = regionEl.getAttribute("data-region") || "SVG Region";
     addTrailStep(
       `SVG Quadrant: ${label}`,
       `${window.location.origin}/#svg-region=${encodeURIComponent(label)}`,
       "Reader-authored spatial diagram anchor",
     );
+  };
+  regionEl.addEventListener("click", appendSpatialAnchor);
+  regionEl.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      appendSpatialAnchor();
+    }
   });
 }
 
@@ -367,9 +409,11 @@ function renderHypermediaView() {
 
 // ---------- Tab 2: <web-island> 4-Mode Bench ----------
 let islandMounted = false;
+let islandReady = false;
 let islandPort = null;
 let callCounter = 0;
 let lastSignedReceipt = null;
+const islandLogLines = [];
 
 const THEMES = {
   editorial: { "--island-bg": "#f8fafc", "--island-fg": "#0f172a", "--island-accent": "#1d4ed8", "--island-radius": "6px" },
@@ -378,25 +422,30 @@ const THEMES = {
 };
 
 function appendIslandLog(line) {
-  const log = document.getElementById("island-log");
-  log.textContent = `${log.textContent}\n${line}`.trim().split("\n").slice(-18).join("\n");
+  islandLogLines.push(line);
+  if (islandLogLines.length > 18) islandLogLines.shift();
+  highlightElement(document.getElementById("island-log"), islandLogLines.join("\n"), "wire");
 }
 
 function ensureIslandsMounted() {
   if (islandMounted) return;
   islandMounted = true;
 
-  renderHighlightedCode(document.getElementById("island-code-verify"), [
-    "// public/lib/hypermedia-core.js — host WebCrypto verification",
-    "const key = await crypto.subtle.importKey(",
-    "  'jwk', publicKeyJwk,",
-    "  { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']",
-    ");",
-    "const valid = await crypto.subtle.verify(",
-    "  { name: 'ECDSA', hash: 'SHA-256' },",
-    "  key, sigBytes, new TextEncoder().encode(canonicalPayload)",
-    ");",
-  ]);
+  highlightElement(
+    document.getElementById("island-code-verify"),
+    [
+      "// public/lib/hypermedia-core.js — host WebCrypto verification",
+      "const key = await crypto.subtle.importKey(",
+      "  'jwk', publicKeyJwk,",
+      "  { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']",
+      ");",
+      "const valid = await crypto.subtle.verify(",
+      "  { name: 'ECDSA', hash: 'SHA-256' },",
+      "  key, sigBytes, new TextEncoder().encode(canonicalPayload)",
+      ");",
+    ].join("\n"),
+    "js",
+  );
 
   const script = document.createElement("script");
   script.src = "/islands/malicious-component.js";
@@ -408,12 +457,14 @@ function ensureIslandsMounted() {
   document.head.appendChild(script);
 
   const frame = document.getElementById("web-island-frame");
-  function sendInitChannel() {
+  function sendInitChannel(force = false) {
+    if (islandReady && !force) return;
     const channel = new MessageChannel();
     islandPort = channel.port1;
     islandPort.onmessage = async (event) => {
       const msg = event.data || {};
       if (msg.type === "ISLAND_READY" || msg.type === "ISLAND_RESIZE") {
+        islandReady = true;
         frame.style.height = `${Math.max(160, Math.min(480, Number(msg.height) || 210))}px`;
         appendIslandLog(`ISLAND -> HOST | ${msg.type} height=${msg.height}px`);
       } else if (msg.type === "SEAT_SELECTED") {
@@ -432,8 +483,8 @@ function ensureIslandsMounted() {
     frame.contentWindow?.postMessage({ type: "ISLAND_INIT", tokens }, "*", [channel.port2]);
   }
 
-  frame.addEventListener("load", sendInitChannel);
-  setTimeout(sendInitChannel, 120);
+  frame.addEventListener("load", () => sendInitChannel(true));
+  setTimeout(() => sendInitChannel(false), 120);
 }
 
 async function handleSignedReceipt(signed) {

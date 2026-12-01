@@ -16,149 +16,44 @@
       <div class="eyebrow-row">
         <div class="breadcrumb-links">
           <span>Platform Probe 02</span>
-          <a href="https://aifoc.us/hypermedia/" target="_blank" rel="noopener">Essay: Hypermedia Was Always the Point</a>
-          <a href="https://aifoc.us/embedding/" target="_blank" rel="noopener">Essay: Embedding</a>
-          <a href="https://github.com/PaulKinlan/hypermedia-islands-lab" target="_blank" rel="noopener">GitHub Source</a>
-          <a href="/.well-known/web-island.json" target="_blank" rel="noopener">/.well-known/web-island.json</a>
+          <a href="https://aifoc.us/hypermedia/" target="_blank" rel="noopener noreferrer">Essay: Hypermedia Was Always the Point</a>
+          <a href="https://aifoc.us/a-link-is-all-you-need/" target="_blank" rel="noopener noreferrer">Essay: A Link Is All You Need</a>
+          <a href="https://aifoc.us/embedding/" target="_blank" rel="noopener noreferrer">Essay: Embedding</a>
+          <a href="https://github.com/PaulKinlan/hypermedia-islands-lab" target="_blank" rel="noopener noreferrer">GitHub Source</a>
+          <a href="/.well-known/web-island.json" target="_blank" rel="noopener noreferrer">/.well-known/web-island.json</a>
         </div>
         <div class="session-pill" data-host-email="demo-user@aifoc.us">Host Session Fixture Active</div>
       </div>
       <h1>Hypermedia Islands Lab</h1>
       <p class="hero-thesis">
-        <strong>What this explores:</strong> The web standardized one link direction (<code>A -&gt; B</code> navigation) and leaves third-party interactive embeds without a cross-origin UI contract. Test bidirectional links, StretchText transclusion on live HTTPS URLs, and a capability-isolated <code>&lt;web-island&gt;</code> contract over <code>MessageChannel</code>.
+        <strong>Hypothesis:</strong> Implementing all four hypermedia directions (<code>A -&gt; B</code>, <code>A &lt;- B</code> StretchText/transclusion, <code>B -&gt; A</code> backlinks, <code>B &lt;- A</code> shareable <code>#trail=</code> hashes) alongside isolated <code>MessageChannel</code> islands lets web documents compose context without origin collapse or link rot.
       </p>
     </div>
   </header>
 
   <main>
-    <section class="why-callout" aria-label="Why this lab exists and what it is useful for">
+    <section class="why-callout" aria-label="Problem statement, hypothesis signals, and starting steps">
       <div class="why-callout-grid">
         <div class="why-callout-item">
           <span class="why-label">Why this exists</span>
-          <p>Classic web links (<code>&lt;a&gt;</code>) only jump one-way from document A to document B, hiding inline term context, cross-page reading trails, and isolated multi-origin widgets inside host apps.</p>
+          <p>HTML standardized one-way <code>A -&gt; B</code> navigation via <code>&lt;a&gt;</code>, leaving inline StretchText transclusion, shareable reader trails, and capability-isolated multi-origin widgets unstandardized.</p>
         </div>
         <div class="why-callout-item">
-          <span class="why-label">What it is good for</span>
-          <p>Experimenting with inline StretchText depth sliders, merged reading context, shareable <code>#trail=</code> link graphs, 4 isolation modes for embedded <code>&lt;web-island&gt;</code> widgets, and PageRank/referral link analytics.</p>
+          <span class="why-label">Confirm vs. falsify</span>
+          <p><strong>Confirm:</strong> fetch live HTTPS pages via the SSRF guard, serialize <code>#trail=</code> + <code>#:~:text=</code> links, and isolate Mode 4 without leaking host globals. <strong>Falsify:</strong> upstream <code>X-Frame-Options</code>, CSP <code>frame-ancestors</code>, or client-only JS hydration block extraction.</p>
         </div>
         <div class="why-callout-item">
           <span class="why-label">What to try first</span>
-          <p>Adjust the <strong>Depth (0–3)</strong> StretchText slider to expand/collapse inline prose, click the SVG regions to build and <strong>Copy #trail= URL</strong>, then open the <strong>2. &lt;web-island&gt; 4-Mode Bench</strong> tab to compare all 4 embedding modes side by side.</p>
+          <p>Fetch a live URL (or click <em>Test SSRF: 127.0.0.1</em>), slide <strong>Depth (0–3)</strong> to expand StretchText, click SVG regions to build a <code>#trail=</code> hash, then open <strong>2. &lt;web-island&gt; 4-Mode Bench</strong>.</p>
         </div>
       </div>
     </section>
+
     <nav class="lab-jump-bar" aria-label="Quick section navigation">
-      <a class="jump-pill jump-pill-code" href="#developer-code">&lt;/&gt; Code &amp; Page Setup</a>
-      <a class="jump-pill jump-pill-demo" href="#live-demo">&#9654; Skip to Live Interactive Demo</a>
+      <a class="jump-pill jump-pill-demo" href="#live-demo">&#9654; Live Interactive Demo</a>
+      <a class="jump-pill jump-pill-code" href="#developer-code">&lt;/&gt; How This Is Set Up</a>
     </nav>
-    <section id="developer-code" class="dev-blueprint" aria-label="Developer code and future of web development blueprint">
-      <div class="blueprint-header">
-        <span class="blueprint-eyebrow">Developer Code &amp; Future of Web Development</span>
-        <h2>What You Actually Write With This Pattern</h2>
-        <p class="blueprint-intro">Extending unidirectional links with client-encoded fragment trails, StretchText expansion, SSRF-validated server extraction, and sandboxed <code>&lt;web-island&gt;</code> embeds communicating over typed <code>MessageChannel</code> ports.</p>
-        <div class="blueprint-files" aria-label="Real implementation source files">
-          <span class="blueprint-files-label">Real source files:</span>
-          <a class="blueprint-file-link" href="https://github.com/PaulKinlan/hypermedia-islands-lab/blob/main/public/index.html" target="_blank" rel="noopener noreferrer">public/index.html</a>
-          <a class="blueprint-file-link" href="https://github.com/PaulKinlan/hypermedia-islands-lab/blob/main/public/lib/hypermedia-core.js" target="_blank" rel="noopener noreferrer">public/lib/hypermedia-core.js</a>
-          <a class="blueprint-file-link" href="https://github.com/PaulKinlan/hypermedia-islands-lab/blob/main/public/app.js" target="_blank" rel="noopener noreferrer">public/app.js</a>
-          <a class="blueprint-file-link" href="https://github.com/PaulKinlan/hypermedia-islands-lab/blob/main/src/ssrf.ts" target="_blank" rel="noopener noreferrer">src/ssrf.ts</a>
-        </div>
-      </div>
-      <div class="blueprint-compare">
-        <div class="blueprint-col">
-          <span class="blueprint-col-label blueprint-label-today">Today's pattern (the friction)</span>
-          <pre class="code-view blueprint-code" tabindex="0"><code>&lt;!-- 1. Flat link discards context; no span pointer or trail --&gt;
-&lt;a href="https://example.com/essay"&gt;Read essay&lt;/a&gt;
 
-&lt;!-- 2. Unisolated third-party script widget shares host DOM &amp; storage --&gt;
-&lt;script src="https://third-party.example/widget.js"&gt;&lt;/script&gt;
-&lt;raw-seat-widget&gt;&lt;/raw-seat-widget&gt;
-&lt;!-- Widget script can read localStorage.getItem("hypermedia_host_token") --&gt;</code></pre>
-        </div>
-        <div class="blueprint-col">
-          <span class="blueprint-col-label blueprint-label-future">With this pattern (what you author)</span>
-          <pre class="code-view blueprint-code" tabindex="0"><code>&lt;!-- Four-direction fragment pointers + isolated &lt;web-island&gt; iframe --&gt;
-&lt;a href="https://aifoc.us/hypermedia/#:~:text=StretchText%20and%20transclusion"&gt;
-  Cited span
-&lt;/a&gt;
-&lt;iframe id="web-island-frame" sandbox="allow-scripts"
-        src="/islands/seat-picker?mode=web-island"&gt;&lt;/iframe&gt;
-
-&lt;script type="module"&gt;
-  import { stretchTextLevels, encodeTrail } from "/lib/hypermedia-core.js";
-  const view = stretchTextLevels(section, 2);
-  location.hash = encodeTrail([{ title: section.heading, url: view.fragmentUrl, note }]);
-&lt;/script&gt;</code></pre>
-        </div>
-      </div>
-      <details class="blueprint-details blueprint-setup" open>
-        <summary>Complete Page Setup: Real Definition, HTML Markup &amp; Wiring</summary>
-        <p class="blueprint-setup-note">End-to-end wiring from <code>public/index.html</code>, <code>public/lib/hypermedia-core.js</code>, <code>public/app.js</code>, <code>src/ssrf.ts</code>, and <code>src/worker.ts</code>: the page renders StretchText depth controls, serializes <code>#trail=</code> fragments, compares all four embedding isolation modes, and proxies external HTTPS reads through SSRF validation on <code>/api/fetch-doc</code>.</p>
-        <pre class="code-view blueprint-code" tabindex="0"><code>&lt;!-- 1. Page HTML Setup (public/index.html: StretchText + 4 Isolation Modes) --&gt;
-&lt;input type="range" id="stretch-depth" min="0" max="3" value="2"&gt;
-&lt;div id="stretch-container"&gt;&lt;/div&gt;
-&lt;iframe class="island-frame" sandbox="allow-scripts" src="/islands/seat-picker?mode=classic"&gt;&lt;/iframe&gt; &lt;!-- Mode 1 --&gt;
-&lt;div id="mode2-status"&gt;No remote session key custody inside scraped host DOM.&lt;/div&gt;               &lt;!-- Mode 2 --&gt;
-&lt;div id="mode3-mount"&gt;&lt;/div&gt;                                                                     &lt;!-- Mode 3 (&lt;raw-seat-widget&gt;) --&gt;
-&lt;iframe id="web-island-frame" class="island-frame" sandbox="allow-scripts" src="/islands/seat-picker?mode=web-island"&gt;&lt;/iframe&gt; &lt;!-- Mode 4 --&gt;
-&lt;script type="module" src="/app.js"&gt;&lt;/script&gt;
-
-// 2. Concrete Trail, Island Manifest, Theme Tokens &amp; SSRF Policy (hypermedia-core.js, app.js, ssrf.ts)
-const THEMES = {
-  editorial: { "--island-bg": "#f8fafc", "--island-fg": "#0f172a", "--island-accent": "#1d4ed8", "--island-radius": "6px" },
-  slate: { "--island-bg": "#161d2f", "--island-fg": "#e2e8f0", "--island-accent": "#38bdf8", "--island-radius": "8px" },
-  amber: { "--island-bg": "#1c1917", "--island-fg": "#fef3c7", "--island-accent": "#f59e0b", "--island-radius": "10px" },
-};
-// GET /.well-known/web-island.json -&gt; schema: "https://aifoc.us/schemas/web-island-v0", sandbox: "allow-scripts",
-// channelProtocol: "web-island-messagechannel-v1", tools: ["list_seats", "select_seat", "checkout_with_passkey_demo"]
-// encodeTrail(steps) -&gt; `#trail=${utf8ToB64Url(JSON.stringify(normalized))}` (title, url, note)
-const BLOCKED_HOSTNAMES = new Set(["localhost", "ip6-localhost", "ip6-loopback", "metadata.google.internal", "metadata"]);
-
-// 3. Page Bootstrap, SSRF-Checked /api/fetch-doc &amp; MessageChannel Wiring
-const res = await fetch(`/api/fetch-doc?url=${encodeURIComponent(rawUrl)}`);
-// src/worker.ts + src/ssrf.ts: validatePublicHttpsUrl(targetRaw) enforces https://, port 443, no IPv4/IPv6 private CIDR,
-// follows up to 4 redirect: "manual" hops re-validating every Location, caps body at 524288 bytes -&gt; extractReadableDoc()
-const expanded = stretchTextLevels(section, hyperState.stretchDepth);
-history.replaceState(null, "", encodeTrail(hyperState.trail));
-
-const channel = new MessageChannel();
-channel.port1.onmessage = async (event) =&gt; {
-  if (event.data?.type === "CHECKOUT_RECEIPT") {
-    await verifyReceiptSignature(event.data.signed.canonicalPayload, event.data.signed.signatureB64u, event.data.signed.publicKeyJwk);
-  }
-};
-frame.contentWindow?.postMessage({ type: "ISLAND_INIT", tokens: sanitizeDesignTokens(THEMES[theme]) }, "*", [channel.port2]);</code></pre>
-      </details>
-      <details class="blueprint-details">
-        <summary>Core Plumbing Required Today (Browser + Edge / Protocol Contract)</summary>
-        <pre class="code-view blueprint-code" tabindex="0"><code>// src/worker.ts + src/ssrf.ts — SSRF-shielded fetch with manual redirect checks &amp; 512 KiB cap
-let check = validatePublicHttpsUrl(targetRaw); // blocks 127.0.0.0/8, 10/8, 169.254/16, non-443
-const res = await fetch(currentUrl, { redirect: "manual" }); // re-validates every 3xx Location
-
-// public/app.js + public/lib/hypermedia-core.js — MessageChannel + ECDSA P-256 verification
-const channel = new MessageChannel();
-frame.contentWindow?.postMessage(
-  { type: "ISLAND_INIT", tokens: sanitizeDesignTokens(theme) }, "*", [channel.port2]
-);
-const valid = await verifyReceiptSignature(
-  signed.canonicalPayload, signed.signatureB64u, signed.publicKeyJwk
-);</code></pre>
-      </details>
-      <div class="blueprint-shifts">
-        <div class="blueprint-shift-card">
-          <span class="blueprint-shift-label">What disappears</span>
-          <p>Unisolated third-party <code>&lt;script&gt;</code> widgets sharing host storage, brittle ad-hoc scraping without SSRF guards, and server databases dedicated solely to storing reader trails.</p>
-        </div>
-        <div class="blueprint-shift-card">
-          <span class="blueprint-shift-label">What becomes explicit</span>
-          <p>Client-encoded fragment trails (<code>#:~:text=</code>, <code>#t=</code>, <code>#trail=</code>), strict IP/redirect allowlisting in <code>/api/fetch-doc</code>, sanitized <code>--island-*</code> theme tokens, and ECDSA P-256 receipts.</p>
-        </div>
-        <div class="blueprint-shift-card">
-          <span class="blueprint-shift-label">Platform gaps remaining</span>
-          <p>HTML lacks a built-in bidirectional transclusion primitive or native <code>&lt;web-island&gt;</code> contract for theme negotiation, intrinsic sizing, and tool calls without manual <code>MessageChannel</code> plumbing.</p>
-        </div>
-      </div>
-    </section>
     <div id="live-demo" class="live-demo-anchor" tabindex="-1"></div>
 
     <nav class="tabs" role="tablist" aria-label="Hypermedia and Islands tabs">
@@ -170,17 +65,17 @@ const valid = await verifyReceiptSignature(
     <!-- TAB 1 -->
     <section id="tab-hypermedia" role="tabpanel">
       <div class="guide-band">
-        <div class="panel" style="margin-bottom:0">
+        <div class="panel panel-flush">
           <h2>How This Works &amp; 3 Things To Try</h2>
-          <p class="lead">Pull any public <code>https://</code> page through our SSRF-shielded Cloudflare Worker (<code>/api/fetch-doc</code>), adjust inline StretchText depth, merge two documents with citation fragments, and save a trail into the URL hash.</p>
+          <p class="lead">Pull any public <code>https://</code> page through the SSRF-shielded Cloudflare Worker (<code>/api/fetch-doc</code>), adjust inline StretchText depth, merge two documents with citation fragments, and save a trail into the URL hash.</p>
           <ol class="experiments-list">
-            <li><strong>Fetch a live URL:</strong> Click <em>Fetch Live URL into Card B</em> (or test SSRF blocking by entering <code>http://127.0.0.1/</code>) to watch sections and links parse into Card B and the <strong>A &oplus; B Context Merger</strong>.</li>
-            <li><strong>StretchText &amp; Text Fragments:</strong> Drag the <em>Expansion Depth</em> slider (uses CSS View Transitions when supported) and inspect live <code>#:~:text=</code> links.</li>
-            <li><strong>Build a Memex <code>#trail=</code> URL:</strong> Click any quadrant on the Spatial SVG diagram or <em>+ Add to #trail=</em> to watch the shareable base64url URL fragment update live in the address bar.</li>
+            <li><strong>Fetch a live URL &amp; test SSRF guards:</strong> Click <em>Fetch Live URL into Card B</em> or use a quick preset (including <code>http://127.0.0.1/</code>) to inspect extracted sections, upstream framing headers, and JS-hydration diagnostics.</li>
+            <li><strong>StretchText &amp; Text Fragments:</strong> Drag the <em>Depth (0–3)</em> slider (uses CSS View Transitions when supported) and inspect live <code>#:~:text=</code> links.</li>
+            <li><strong>Build a Memex <code>#trail=</code> URL:</strong> Click any quadrant on the spatial SVG diagram or <em>+ Add to #trail=</em> to update the shareable base64url URL fragment live in the address bar.</li>
           </ol>
         </div>
 
-        <div class="panel" style="margin-bottom:0">
+        <div class="panel panel-flush">
           <h2>Four Link Directions Beyond <code>&lt;a&gt;</code></h2>
           <div class="diagram-wrap">
             <svg viewBox="0 0 560 155" width="100%" aria-label="Four link directions diagram">
@@ -209,16 +104,24 @@ const valid = await verifyReceiptSignature(
       </div>
 
       <div class="workspace-split">
-        <div>
+        <div class="workspace-main">
           <div class="panel">
             <h2>Live Document Loader</h2>
             <div class="controls">
               <label for="doc-a-select"><strong>Card A:</strong></label>
               <select id="doc-a-select"></select>
-              <input type="url" id="custom-url-input" placeholder="https://aifoc.us/hypermedia/" style="min-width:250px;flex:1" value="https://aifoc.us/hypermedia/">
+              <label for="custom-url-input"><strong>Card B URL:</strong></label>
+              <input type="url" id="custom-url-input" class="url-input" placeholder="https://aifoc.us/hypermedia/" value="https://aifoc.us/hypermedia/">
               <button type="button" id="btn-fetch-url" class="action">Fetch Live URL into Card B</button>
             </div>
-            <div id="fetch-status" class="lead" style="margin:0">Ready. Select a corpus node or fetch any public HTTPS URL.</div>
+            <div class="preset-row" aria-label="Quick URL probes">
+              <button type="button" class="preset-btn" data-probe-url="https://aifoc.us/hypermedia/">Live: aifoc.us/hypermedia/</button>
+              <button type="button" class="preset-btn" data-probe-url="https://aifoc.us/embedding/">Live: aifoc.us/embedding/</button>
+              <button type="button" class="preset-btn preset-btn-danger" data-probe-url="http://127.0.0.1/">Test SSRF: http://127.0.0.1/</button>
+              <button type="button" class="preset-btn preset-btn-danger" data-probe-url="https://169.254.169.254/latest/meta-data/">Test SSRF: 169.254.169.254</button>
+            </div>
+            <div id="fetch-status" class="lead lead-tight" aria-live="polite">Ready. Select a corpus node or fetch any public HTTPS URL.</div>
+            <div id="fetch-diagnostics" class="diag-strip" aria-live="polite"></div>
           </div>
 
           <div class="split">
@@ -230,14 +133,14 @@ const valid = await verifyReceiptSignature(
                 <span id="stretch-depth-label" class="badge badge-ok">Level 2</span>
                 <button type="button" id="btn-summarizer" class="secondary">Built-in Summarizer</button>
               </div>
-              <div id="summarizer-status" class="lead"></div>
+              <div id="summarizer-status" class="lead" aria-live="polite"></div>
               <div id="stretch-container"></div>
             </div>
 
             <div class="panel">
               <h3>B -&gt; A Backlinks &amp; A -&gt; B Outbound</h3>
               <div id="backlinks-container"></div>
-              <h3 style="margin:12px 0 6px">Outbound Links (Click to Transclude B)</h3>
+              <h3 class="section-subhead">Outbound Links (Click to Transclude B)</h3>
               <div id="outbound-container"></div>
             </div>
           </div>
@@ -255,23 +158,23 @@ const valid = await verifyReceiptSignature(
                 <button type="button" id="btn-clear-trail" class="secondary">Reset Trail</button>
                 <button type="button" id="btn-play-fragment" class="secondary">Play Audio #t=0.4,1.6</button>
               </div>
-              <div id="trail-url-preview" class="badge badge-warn" style="margin-bottom:10px;max-width:100%;overflow:hidden;text-overflow:ellipsis"></div>
-              <div id="trail-list" style="margin-bottom:10px"></div>
+              <div id="trail-url-preview" class="badge badge-warn trail-preview"></div>
+              <div id="trail-list" class="trail-list"></div>
               <p class="lead">Click any diagram quadrant below to append a spatial anchor to your trail:</p>
-              <svg id="spatial-svg" viewBox="0 0 420 132" width="100%" style="background:var(--surface-subtle);border:1px solid var(--hairline-strong);border-radius:6px">
-                <g class="svg-region" data-region="A -> B Navigational Anchor" style="cursor:pointer">
+              <svg id="spatial-svg" class="spatial-svg" viewBox="0 0 420 132" width="100%" role="group" aria-label="Interactive spatial trail regions">
+                <g class="svg-region" data-region="A -> B Navigational Anchor" tabindex="0" role="button" aria-label="Append A to B navigational anchor to trail">
                   <rect x="10" y="12" width="192" height="48" rx="6" fill="#eff6ff" stroke="#1d4ed8" />
                   <text x="22" y="40" fill="#1e3a8a" font-size="11.5" font-family="JetBrains Mono, monospace">1. A -&gt; B Navigation</text>
                 </g>
-                <g class="svg-region" data-region="A <- B StretchText Transclusion" style="cursor:pointer">
+                <g class="svg-region" data-region="A <- B StretchText Transclusion" tabindex="0" role="button" aria-label="Append A from B StretchText transclusion anchor to trail">
                   <rect x="218" y="12" width="192" height="48" rx="6" fill="#dcfce7" stroke="#15803d" />
                   <text x="230" y="40" fill="#14532d" font-size="11.5" font-family="JetBrains Mono, monospace">2. A &lt;- B Transclusion</text>
                 </g>
-                <g class="svg-region" data-region="B -> A Inbound Backlink" style="cursor:pointer">
+                <g class="svg-region" data-region="B -> A Inbound Backlink" tabindex="0" role="button" aria-label="Append B to A inbound backlink anchor to trail">
                   <rect x="10" y="72" width="192" height="48" rx="6" fill="#fef3c7" stroke="#b45309" />
                   <text x="22" y="100" fill="#92400e" font-size="11.5" font-family="JetBrains Mono, monospace">3. B -&gt; A Backlinks</text>
                 </g>
-                <g class="svg-region" data-region="B <- A Spatial &amp; Media Anchor" style="cursor:pointer">
+                <g class="svg-region" data-region="B <- A Spatial &amp; Media Anchor" tabindex="0" role="button" aria-label="Append B from A spatial and media anchor to trail">
                   <rect x="218" y="72" width="192" height="48" rx="6" fill="#ffffff" stroke="#161614" />
                   <text x="230" y="100" fill="#161614" font-size="11.5" font-family="JetBrains Mono, monospace">4. B &lt;- A Spatial / #t=</text>
                 </g>
@@ -282,16 +185,16 @@ const valid = await verifyReceiptSignature(
 
         <aside class="inspector-pane" aria-label="Hypermedia code and URL inspector">
           <h2>Hypermedia Code &amp; URL State</h2>
-          <p class="inspector-sub">Live SSRF guard rules, <code>#:~:text=</code> encoder, and serialized <code>#trail=</code> state. <a style="color:#93c5fd" href="https://github.com/PaulKinlan/hypermedia-islands-lab/blob/main/src/ssrf.ts" target="_blank" rel="noopener">View src/ssrf.ts</a></p>
+          <p class="inspector-sub">Live SSRF guard rules, <code>#:~:text=</code> encoder, and serialized <code>#trail=</code> state. <a class="inspector-link" href="https://github.com/PaulKinlan/hypermedia-islands-lab/blob/main/src/ssrf.ts" target="_blank" rel="noopener noreferrer">View src/ssrf.ts</a></p>
 
           <details class="wire-section" name="wire-hm" open>
-            <summary>1. Live Decoded #trail= JSON &amp; Fragment Output</summary>
-            <pre id="hm-wire-state" class="code-view"></pre>
+            <summary>1. Live Decoded #trail= JSON &amp; Diagnostics</summary>
+            <pre class="code-view" tabindex="0"><code id="hm-wire-state" data-lang="json"></code></pre>
           </details>
 
           <details class="wire-section" name="wire-hm">
             <summary>2. Edge SSRF Proxy + Entity Decoder (src/ssrf.ts)</summary>
-            <pre id="hm-code-ssrf" class="code-view"></pre>
+            <pre class="code-view" tabindex="0"><code id="hm-code-ssrf" data-lang="js"></code></pre>
           </details>
         </aside>
       </div>
@@ -300,17 +203,17 @@ const valid = await verifyReceiptSignature(
     <!-- TAB 2 -->
     <section id="tab-islands" class="hidden" role="tabpanel">
       <div class="guide-band">
-        <div class="panel" style="margin-bottom:0">
+        <div class="panel panel-flush">
           <h2>How &lt;web-island&gt; Differs From Alternatives</h2>
-          <p class="lead">Every box below renders the same interactive seat-picker capability using four web architectures. Compare isolation, visual theming, tool invocation, and cryptographic origin signing side-by-side.</p>
+          <p class="lead">Every box below renders the same interactive seat-picker capability using four web architectures. Compare isolation, visual theming, tool invocation, and cryptographic origin signing side by side.</p>
           <ol class="experiments-list">
-            <li><strong>Inspect the Mode 3 DOM/storage leak:</strong> Look at <em>Mode 3: Raw Custom Element</em>—without an iframe boundary, the third-party script prints this page's <code>data-host-email</code> and <code>localStorage</code> directly.</li>
+            <li><strong>Inspect the Mode 3 DOM/storage leak:</strong> Look at <em>Mode 3: Raw Same-Origin Custom Element</em>—without an iframe boundary, the third-party script reads this page's <code>data-host-email</code> and <code>localStorage</code> directly.</li>
             <li><strong>Switch Host Design Tokens dynamically:</strong> Change <em>Host Design Tokens</em> to <em>Editorial Paper</em> or <em>Terminal Amber</em>—Mode 4 updates over <code>MessageChannel</code> using allowlisted tokens while staying opaque.</li>
-            <li><strong>Verify ECDSA P-256 Receipt &amp; Tamper Check:</strong> Click <em>WebMCP: select_seat("B1")</em> then <em>WebMCP: checkout_with_passkey_demo()</em>, then click <em>Tamper 1 Byte &amp; Re-Verify</em> to watch <code>crypto.subtle.verify()</code> fail cleanly.</li>
+            <li><strong>Verify ECDSA P-256 Receipt &amp; Tamper Check:</strong> Click <em>WebMCP: select_seat("B1")</em> then <em>WebMCP: checkout_with_passkey_demo()</em>, then click <em>Tamper 1 Byte &amp; Re-Verify</em> to verify that <code>crypto.subtle.verify()</code> returns <code>false</code>.</li>
           </ol>
         </div>
 
-        <div class="panel" style="margin-bottom:0">
+        <div class="panel panel-flush">
           <h2>Four Composition Trust Boundaries</h2>
           <div class="diagram-wrap">
             <svg viewBox="0 0 560 155" width="100%" aria-label="4 composition modes diagram">
@@ -361,7 +264,7 @@ const valid = await verifyReceiptSignature(
           <div class="panel">
             <h3>Mode 1: Classic Opaque Frame</h3>
             <p class="lead">Origin isolated, hardcoded height, ignores host tokens.</p>
-            <iframe class="island-frame" style="height:220px" sandbox="allow-scripts" title="Mode 1 Classic Frame" src="/islands/seat-picker?mode=classic"></iframe>
+            <iframe class="island-frame iframe-classic" sandbox="allow-scripts" title="Mode 1 Classic Frame" src="/islands/seat-picker?mode=classic"></iframe>
           </div>
 
           <div class="panel">
@@ -369,10 +272,10 @@ const valid = await verifyReceiptSignature(
             <p class="lead">Adopts host styles locally but lacks origin key custody.</p>
             <div class="card-box">
               <strong>Host-Rendered Replica Grid</strong>
-              <div class="controls" style="margin-top:8px">
+              <div class="controls controls-top">
                 <button type="button" class="secondary" id="btn-mode2-fail">Attempt Direct Issuer Checkout</button>
               </div>
-              <div id="mode2-status" class="lead" style="margin:0">No remote session key custody inside scraped host DOM.</div>
+              <div id="mode2-status" class="lead lead-tight" aria-live="polite">No remote session key custody inside scraped host DOM.</div>
             </div>
           </div>
 
@@ -385,9 +288,9 @@ const valid = await verifyReceiptSignature(
           <div class="panel">
             <h3>Mode 4: Proposed <code>&lt;web-island&gt;</code> Frame</h3>
             <p class="lead"><code>sandbox="allow-scripts"</code> + <code>MessageChannel</code> tokens, sizing, and ECDSA receipts.</p>
-            <iframe id="web-island-frame" class="island-frame" style="height:210px" sandbox="allow-scripts" title="Mode 4 Web Island Frame" src="/islands/seat-picker?mode=web-island"></iframe>
-            <div class="controls" style="margin-top:10px">
-              <span id="verify-badge" class="badge badge-warn">No receipt issued yet</span>
+            <iframe id="web-island-frame" class="island-frame iframe-island" sandbox="allow-scripts" title="Mode 4 Web Island Frame" src="/islands/seat-picker?mode=web-island"></iframe>
+            <div class="controls controls-top">
+              <span id="verify-badge" class="badge badge-warn" aria-live="polite">No receipt issued yet</span>
               <button type="button" id="btn-tamper-verify" class="secondary" disabled>Tamper 1 Byte &amp; Re-Verify</button>
             </div>
           </div>
@@ -395,16 +298,16 @@ const valid = await verifyReceiptSignature(
 
         <aside class="inspector-pane" aria-label="MessageChannel and WebCrypto code inspector">
           <h2>Code &amp; MessageChannel Inspector</h2>
-          <p class="inspector-sub">Live postMessage / MessageChannel frames and WebCrypto ECDSA P-256 verification. <a style="color:#93c5fd" href="https://github.com/PaulKinlan/hypermedia-islands-lab/blob/main/public/lib/hypermedia-core.js" target="_blank" rel="noopener">View hypermedia-core.js</a></p>
+          <p class="inspector-sub">Live postMessage / MessageChannel frames and WebCrypto ECDSA P-256 verification. <a class="inspector-link" href="https://github.com/PaulKinlan/hypermedia-islands-lab/blob/main/public/lib/hypermedia-core.js" target="_blank" rel="noopener noreferrer">View hypermedia-core.js</a></p>
 
           <details class="wire-section" name="wire-isl" open>
             <summary>1. Live MessageChannel Packet Wire</summary>
-            <pre id="island-log" class="code-view">Waiting for MessageChannel handshake...</pre>
+            <pre class="code-view" tabindex="0"><code id="island-log" data-lang="wire">Waiting for MessageChannel handshake...</code></pre>
           </details>
 
           <details class="wire-section" name="wire-isl">
             <summary>2. Host Verification Code (crypto.subtle.verify)</summary>
-            <pre id="island-code-verify" class="code-view"></pre>
+            <pre class="code-view" tabindex="0"><code id="island-code-verify" data-lang="js"></code></pre>
           </details>
         </aside>
       </div>
@@ -416,16 +319,16 @@ const valid = await verifyReceiptSignature(
         <h2>Link-Graph vs. Transclusion &amp; Crawl-Gate Simulation</h2>
         <p class="lead">Calculates steady-state PageRank authority (25 iterations, base damping <code>0.85</code>) and publisher referral click-through retention as inline transclusion, login/paywall gating, and direct answer absorption increase.</p>
         <div class="controls">
-          <label>Transclusion Ratio <input type="range" id="sim-transclusion" min="0" max="100" value="30"> <code id="val-transclusion">30%</code></label>
-          <label>Paywall / Login Ratio <input type="range" id="sim-paywall" min="0" max="80" value="15"> <code id="val-paywall">15%</code></label>
-          <label>Direct Answer Absorption <input type="range" id="sim-synth" min="0" max="90" value="35"> <code id="val-synth">35%</code></label>
+          <label for="sim-transclusion">Transclusion Ratio <input type="range" id="sim-transclusion" min="0" max="100" value="30"> <code id="val-transclusion">30%</code></label>
+          <label for="sim-paywall">Paywall / Login Ratio <input type="range" id="sim-paywall" min="0" max="80" value="15"> <code id="val-paywall">15%</code></label>
+          <label for="sim-synth">Direct Answer Absorption <input type="range" id="sim-synth" min="0" max="90" value="35"> <code id="val-synth">35%</code></label>
         </div>
         <div id="sim-totals" class="controls"></div>
         <div class="split">
           <div class="diagram-wrap">
-            <svg id="graph-svg" viewBox="0 0 420 280" width="100%"></svg>
+            <svg id="graph-svg" viewBox="0 0 420 280" width="100%" aria-label="Directed link graph PageRank diagram"></svg>
           </div>
-          <div style="overflow:auto">
+          <div class="table-wrap">
             <table>
               <thead>
                 <tr>
@@ -443,6 +346,116 @@ const valid = await verifyReceiptSignature(
       </div>
     </section>
 
+    <section id="developer-code" class="dev-blueprint" aria-label="How this is set up and developer code blueprint">
+      <div class="blueprint-header">
+        <span class="blueprint-eyebrow">How This Is Set Up</span>
+        <h2>What You Actually Write With This Pattern</h2>
+        <p class="blueprint-intro">Extending unidirectional links with client-encoded fragment trails, StretchText expansion, SSRF-validated edge extraction, and sandboxed <code>&lt;web-island&gt;</code> embeds communicating over typed <code>MessageChannel</code> ports.</p>
+        <div class="blueprint-files" aria-label="Real implementation source files">
+          <span class="blueprint-files-label">Real source files:</span>
+          <a class="blueprint-file-link" href="https://github.com/PaulKinlan/hypermedia-islands-lab/blob/main/public/index.html" target="_blank" rel="noopener noreferrer">public/index.html</a>
+          <a class="blueprint-file-link" href="https://github.com/PaulKinlan/hypermedia-islands-lab/blob/main/public/lib/hypermedia-core.js" target="_blank" rel="noopener noreferrer">public/lib/hypermedia-core.js</a>
+          <a class="blueprint-file-link" href="https://github.com/PaulKinlan/hypermedia-islands-lab/blob/main/public/lib/syntax-highlight.js" target="_blank" rel="noopener noreferrer">public/lib/syntax-highlight.js</a>
+          <a class="blueprint-file-link" href="https://github.com/PaulKinlan/hypermedia-islands-lab/blob/main/public/app.js" target="_blank" rel="noopener noreferrer">public/app.js</a>
+          <a class="blueprint-file-link" href="https://github.com/PaulKinlan/hypermedia-islands-lab/blob/main/src/ssrf.ts" target="_blank" rel="noopener noreferrer">src/ssrf.ts</a>
+          <a class="blueprint-file-link" href="https://github.com/PaulKinlan/hypermedia-islands-lab/blob/main/src/worker.ts" target="_blank" rel="noopener noreferrer">src/worker.ts</a>
+        </div>
+      </div>
+      <div class="blueprint-compare">
+        <div class="blueprint-col">
+          <span class="blueprint-col-label blueprint-label-today">Today's pattern (the friction)</span>
+          <pre class="code-view blueprint-code" tabindex="0"><code data-lang="js">&lt;!-- 1. Flat link discards context; no span pointer or trail --&gt;
+&lt;a href="https://example.com/essay"&gt;Read essay&lt;/a&gt;
+
+&lt;!-- 2. Unisolated third-party script shares host DOM &amp; storage --&gt;
+&lt;script src="https://third-party.example/widget.js"&gt;&lt;/script&gt;
+&lt;raw-seat-widget&gt;&lt;/raw-seat-widget&gt;
+&lt;!-- Script reads localStorage.getItem("hypermedia_host_token") --&gt;</code></pre>
+        </div>
+        <div class="blueprint-col">
+          <span class="blueprint-col-label blueprint-label-future">With this pattern (what you author)</span>
+          <pre class="code-view blueprint-code" tabindex="0"><code data-lang="js">&lt;!-- Four-direction fragment pointers + isolated &lt;web-island&gt; iframe --&gt;
+&lt;a href="https://aifoc.us/hypermedia/#:~:text=StretchText%20and%20transclusion"&gt;
+  Cited span
+&lt;/a&gt;
+&lt;iframe id="web-island-frame" sandbox="allow-scripts"
+        src="/islands/seat-picker?mode=web-island"&gt;&lt;/iframe&gt;
+
+&lt;script type="module"&gt;
+  import { stretchTextLevels, encodeTrail } from "/lib/hypermedia-core.js";
+  const view = stretchTextLevels(section, 2);
+  location.hash = encodeTrail([{ title: section.heading, url: view.fragmentUrl, note }]);
+&lt;/script&gt;</code></pre>
+        </div>
+      </div>
+      <details class="blueprint-details blueprint-setup" open>
+        <summary>Complete Page Setup: Real Definition, HTML Markup &amp; Wiring</summary>
+        <p class="blueprint-setup-note">End-to-end wiring from <code>public/index.html</code>, <code>public/lib/hypermedia-core.js</code>, <code>public/app.js</code>, <code>src/ssrf.ts</code>, and <code>src/worker.ts</code>: the page renders StretchText depth controls, serializes <code>#trail=</code> fragments, compares all four embedding isolation modes, and proxies external HTTPS reads through SSRF validation on <code>/api/fetch-doc</code>.</p>
+        <pre class="code-view blueprint-code" tabindex="0"><code data-lang="js">&lt;!-- 1. Page HTML Setup (public/index.html: StretchText + 4 Isolation Modes) --&gt;
+&lt;input type="range" id="stretch-depth" min="0" max="3" value="2"&gt;
+&lt;div id="stretch-container"&gt;&lt;/div&gt;
+&lt;iframe class="island-frame" sandbox="allow-scripts" src="/islands/seat-picker?mode=classic"&gt;&lt;/iframe&gt; &lt;!-- Mode 1 --&gt;
+&lt;div id="mode2-status"&gt;No remote session key custody inside scraped host DOM.&lt;/div&gt;               &lt;!-- Mode 2 --&gt;
+&lt;div id="mode3-mount"&gt;&lt;/div&gt;                                                                     &lt;!-- Mode 3 (&lt;raw-seat-widget&gt;) --&gt;
+&lt;iframe id="web-island-frame" class="island-frame" sandbox="allow-scripts" src="/islands/seat-picker?mode=web-island"&gt;&lt;/iframe&gt; &lt;!-- Mode 4 --&gt;
+&lt;script type="module" src="/app.js"&gt;&lt;/script&gt;
+
+// 2. Concrete Trail, Island Manifest, Theme Tokens &amp; SSRF Policy (hypermedia-core.js, app.js, ssrf.ts)
+const THEMES = {
+  editorial: { "--island-bg": "#f8fafc", "--island-fg": "#0f172a", "--island-accent": "#1d4ed8", "--island-radius": "6px" },
+  slate: { "--island-bg": "#161d2f", "--island-fg": "#e2e8f0", "--island-accent": "#38bdf8", "--island-radius": "8px" },
+  amber: { "--island-bg": "#1c1917", "--island-fg": "#fef3c7", "--island-accent": "#f59e0b", "--island-radius": "10px" },
+};
+// GET /.well-known/web-island.json -&gt; schema: "https://aifoc.us/schemas/web-island-v0", sandbox: "allow-scripts",
+// channelProtocol: "web-island-messagechannel-v1", tools: ["list_seats", "select_seat", "checkout_with_passkey_demo"]
+// Island CSP (src/worker.ts): script-src &lt;origin&gt;; style-src &lt;origin&gt;; connect-src &lt;origin&gt; (zero inline scripts)
+const BLOCKED_HOSTNAMES = new Set(["localhost", "ip6-localhost", "ip6-loopback", "metadata.google.internal", "metadata"]);
+
+// 3. Page Bootstrap, SSRF-Checked /api/fetch-doc &amp; MessageChannel Wiring
+const res = await fetch(`/api/fetch-doc?url=${encodeURIComponent(rawUrl)}`);
+// src/worker.ts + src/ssrf.ts: validatePublicHttpsUrl() enforces https://, port 443, no private CIDRs,
+// follows up to 4 redirect: "manual" hops, caps body at 524288 bytes, reports X-Frame-Options &amp; JS-hydration diagnostics
+const expanded = stretchTextLevels(section, hyperState.stretchDepth);
+history.replaceState(null, "", encodeTrail(hyperState.trail));
+
+const channel = new MessageChannel();
+channel.port1.onmessage = async (event) =&gt; {
+  if (event.data?.type === "CHECKOUT_RECEIPT") {
+    await verifyReceiptSignature(event.data.signed.canonicalPayload, event.data.signed.signatureB64u, event.data.signed.publicKeyJwk);
+  }
+};
+frame.contentWindow?.postMessage({ type: "ISLAND_INIT", tokens: sanitizeDesignTokens(THEMES[theme]) }, "*", [channel.port2]);</code></pre>
+      </details>
+      <details class="blueprint-details">
+        <summary>Core Plumbing Required Today (Browser + Edge / Protocol Contract)</summary>
+        <pre class="code-view blueprint-code" tabindex="0"><code data-lang="js">// src/worker.ts + src/ssrf.ts — SSRF-shielded fetch with manual redirect checks &amp; 512 KiB cap
+let check = validatePublicHttpsUrl(targetRaw); // blocks 127.0.0.0/8, 10/8, 169.254/16, non-443
+const res = await fetch(currentUrl, { redirect: "manual" }); // re-validates every 3xx Location
+
+// public/app.js + public/lib/hypermedia-core.js — MessageChannel + ECDSA P-256 verification
+const channel = new MessageChannel();
+frame.contentWindow?.postMessage(
+  { type: "ISLAND_INIT", tokens: sanitizeDesignTokens(theme) }, "*", [channel.port2]
+);
+const valid = await verifyReceiptSignature(
+  signed.canonicalPayload, signed.signatureB64u, signed.publicKeyJwk
+);</code></pre>
+      </details>
+      <div class="blueprint-shifts">
+        <div class="blueprint-shift-card">
+          <span class="blueprint-shift-label">What disappears</span>
+          <p>Unisolated third-party <code>&lt;script&gt;</code> widgets sharing host storage, brittle ad-hoc scraping without SSRF guards, and server databases dedicated solely to storing reader trails.</p>
+        </div>
+        <div class="blueprint-shift-card">
+          <span class="blueprint-shift-label">What becomes explicit</span>
+          <p>Client-encoded fragment trails (<code>#:~:text=</code>, <code>#t=</code>, <code>#trail=</code>), strict IP/redirect allowlisting in <code>/api/fetch-doc</code>, sanitized <code>--island-*</code> theme tokens, and ECDSA P-256 receipts.</p>
+        </div>
+        <div class="blueprint-shift-card">
+          <span class="blueprint-shift-label">Platform gaps remaining</span>
+          <p>HTML lacks a built-in bidirectional transclusion primitive or native <code>&lt;web-island&gt;</code> contract for theme negotiation, intrinsic sizing, and tool calls without manual <code>MessageChannel</code> plumbing.</p>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer>

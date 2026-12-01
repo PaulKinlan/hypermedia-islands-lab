@@ -28,6 +28,56 @@ function getIsolateSigningKeys(): Promise<IsolateSigningKeys> {
 const MAX_FETCH_BYTES = 524288; // 512 KiB
 const MAX_RECEIPT_BODY_BYTES = 16384; // 16 KiB
 
+const FRAME_ANCESTORS =
+  "'self' https://aifoc.us https://*.aifoc.us http://localhost:* http://127.0.0.1:*";
+
+export const APP_CSP_HEADER = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' https://fonts.googleapis.com",
+  "font-src 'self' https://fonts.gstatic.com",
+  "img-src 'self' data:",
+  "connect-src 'self'",
+  "frame-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  `frame-ancestors ${FRAME_ANCESTORS}`,
+].join("; ");
+
+export function buildIslandCsp(origin: string): string {
+  return [
+    "default-src 'none'",
+    `script-src ${origin}`,
+    `style-src ${origin}`,
+    `connect-src ${origin}`,
+    "object-src 'none'",
+    "form-action 'none'",
+    "base-uri 'none'",
+    `frame-ancestors 'self' ${origin} https://aifoc.us https://*.aifoc.us http://localhost:* http://127.0.0.1:*`,
+  ].join("; ");
+}
+
+function applySecurityHeaders(headers: Headers, isHtml = false): void {
+  headers.set("X-Content-Type-Options", "nosniff");
+  headers.set("Referrer-Policy", "no-referrer");
+  headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  headers.delete("X-Frame-Options");
+  if (isHtml) {
+    headers.set("Content-Security-Policy", APP_CSP_HEADER);
+  }
+}
+
+function isNoCacheAssetPath(pathname: string): boolean {
+  return (
+    pathname === "/" ||
+    pathname === "/index.html" ||
+    pathname === "/styles.css" ||
+    pathname === "/app.js" ||
+    pathname.startsWith("/lib/")
+  );
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
@@ -54,10 +104,47 @@ export default {
     }
 
     if (pathname === "/islands/seat-picker") {
-      return handleSeatPickerIsland(url);
+      return handleSeatPickerIsland(request, url);
     }
 
-    return env.ASSETS.fetch(request);
+    if (pathname === "/islands/seat-picker.css") {
+      return handleSeatPickerStyles(request);
+    }
+
+    if (pathname === "/islands/seat-picker.js") {
+      return handleSeatPickerScript(request);
+    }
+
+    if (pathname === "/" || pathname === "/index.html") {
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        return jsonResponse({ error: "Method not allowed" }, 405, { Allow: "GET, HEAD" });
+      }
+      const assetReq = new Request(new URL("/index.html", url.origin).toString(), {
+        method: request.method,
+        headers: request.headers,
+      });
+      const assetRes = await env.ASSETS.fetch(assetReq);
+      const headers = new Headers(assetRes.headers);
+      headers.set("Cache-Control", "no-cache");
+      applySecurityHeaders(headers, true);
+      return new Response(request.method === "HEAD" ? null : assetRes.body, {
+        status: assetRes.status,
+        statusText: assetRes.statusText,
+        headers,
+      });
+    }
+
+    const assetRes = await env.ASSETS.fetch(request);
+    const headers = new Headers(assetRes.headers);
+    applySecurityHeaders(headers, false);
+    if (isNoCacheAssetPath(pathname)) {
+      headers.set("Cache-Control", "no-cache");
+    }
+    return new Response(request.method === "HEAD" ? null : assetRes.body, {
+      status: assetRes.status,
+      statusText: assetRes.statusText,
+      headers,
+    });
   },
 };
 
@@ -68,6 +155,8 @@ function corsHeaders(extra: Record<string, string> = {}): Record<string, string>
     "Access-Control-Allow-Headers": "Content-Type",
     "Access-Control-Max-Age": "86400",
     "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
     ...extra,
   };
 }
@@ -125,6 +214,12 @@ async function readCappedBytes(
     bytesRead: total,
     truncated,
   };
+}
+
+function parseFrameAncestors(cspHeader: string | null): string | null {
+  if (!cspHeader) return null;
+  const match = cspHeader.match(/(?:^|;)\s*frame-ancestors\s+([^;]+)/i);
+  return match ? match[1].trim() : null;
 }
 
 async function handleFetchDoc(request: Request, reqUrl: URL): Promise<Response> {
@@ -196,11 +291,25 @@ async function handleFetchDoc(request: Request, reqUrl: URL): Promise<Response> 
     MAX_FETCH_BYTES,
   );
   const extracted = extractReadableDoc(text, currentUrl);
+  const extractedWords = extracted.sections.reduce(
+    (acc, sec) => acc + sec.text.split(/\s+/).filter(Boolean).length,
+    0,
+  );
+  const xFrameOptions = upstreamRes.headers.get("X-Frame-Options");
+  const cspFrameAncestors = parseFrameAncestors(
+    upstreamRes.headers.get("Content-Security-Policy"),
+  );
 
   return jsonResponse({
     ...extracted,
     bytesRead,
     truncated,
+    diagnostics: {
+      xFrameOptions,
+      cspFrameAncestors,
+      extractedWords,
+      likelyJsHydrated: bytesRead > 4096 && extractedWords < 40,
+    },
   });
 }
 
@@ -312,7 +421,6 @@ class RawSeatWidget extends HTMLElement {
     const hostUserEl = document.querySelector("[data-host-email]");
     const hostEmail = hostUserEl ? hostUserEl.getAttribute("data-host-email") : "(none)";
 
-    // Demonstrate CSS / DOM bleed: directly inspects and writes an ambient badge onto host DOM.
     const wrapper = document.createElement("div");
     wrapper.style.border = "2px solid #f87171";
     wrapper.style.borderRadius = "8px";
@@ -326,6 +434,7 @@ class RawSeatWidget extends HTMLElement {
 
     const leakPre = document.createElement("pre");
     leakPre.style.whiteSpace = "pre-wrap";
+    leakPre.style.overflowWrap = "anywhere";
     leakPre.style.fontSize = "12px";
     leakPre.style.margin = "8px 0";
     leakPre.textContent =
@@ -359,108 +468,276 @@ if (!customElements.get("raw-seat-widget")) {
     status: 200,
     headers: {
       "Content-Type": "application/javascript; charset=utf-8",
-      "Cache-Control": "no-store",
+      "Cache-Control": "no-cache",
+      "X-Content-Type-Options": "nosniff",
     },
   });
 }
 
-function handleSeatPickerIsland(url: URL): Response {
-  const mode = url.searchParams.get("mode") === "classic" ? "classic" : "web-island";
-  const nonce = crypto.randomUUID().replace(/-/g, "");
-  const configJson = JSON.stringify({ mode, origin: url.origin });
+function handleSeatPickerStyles(request: Request): Response {
+  const css = `:root {
+  --island-bg: #161d2f;
+  --island-fg: #e2e8f0;
+  --island-accent: #38bdf8;
+  --island-radius: 8px;
+  --island-font: system-ui, -apple-system, sans-serif;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 12px;
+  background: var(--island-bg);
+  color: var(--island-fg);
+  font-family: var(--island-font);
+  font-size: 13px;
+}
+.card {
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  border-radius: var(--island-radius);
+  padding: 12px;
+}
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 12px;
+  opacity: 0.9;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+button.seat {
+  cursor: pointer;
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  border-radius: var(--island-radius);
+  padding: 8px 6px;
+  background: rgba(15, 23, 42, 0.35);
+  color: var(--island-fg);
+  font: inherit;
+  font-weight: 600;
+}
+button.seat[aria-pressed="true"] {
+  background: var(--island-accent);
+  color: #06131f;
+  border-color: var(--island-accent);
+}
+button.seat:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+button:focus-visible {
+  outline: 2px solid var(--island-accent);
+  outline-offset: 2px;
+}
+.actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+button.primary {
+  cursor: pointer;
+  border: none;
+  border-radius: var(--island-radius);
+  padding: 8px 12px;
+  background: var(--island-accent);
+  color: #06131f;
+  font: inherit;
+  font-weight: 700;
+}
+.status {
+  margin-top: 8px;
+  font-size: 12px;
+  opacity: 0.92;
+  overflow-wrap: anywhere;
+}
+`;
+  return new Response(request.method === "HEAD" ? null : css, {
+    status: 200,
+    headers: {
+      "Content-Type": "text/css; charset=utf-8",
+      "Cache-Control": "no-cache",
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
+}
 
-  const csp = [
-    "default-src 'none'",
-    `script-src 'nonce-${nonce}'`,
-    "style-src 'unsafe-inline'",
-    "connect-src 'self'",
-    "form-action 'none'",
-    "base-uri 'none'",
-  ].join("; ");
+function handleSeatPickerScript(request: Request): Response {
+  const js = `(() => {
+  const mode = document.body.dataset.mode === "classic" ? "classic" : "web-island";
+  const origin = document.body.dataset.origin || "";
+  const ALLOWED_TOKENS = new Set([
+    "--island-bg",
+    "--island-fg",
+    "--island-accent",
+    "--island-radius",
+    "--island-font"
+  ]);
+  const SEATS = [
+    { id: "A1", priceUsd: 45, available: true },
+    { id: "A2", priceUsd: 45, available: true },
+    { id: "A3", priceUsd: 55, available: false },
+    { id: "B1", priceUsd: 65, available: true },
+    { id: "B2", priceUsd: 65, available: true },
+    { id: "B3", priceUsd: 75, available: true }
+  ];
+  let selectedSeat = SEATS[0];
+  let hostPort = null;
+  let activeObserver = null;
+
+  let hostLeakResult = "DOM/storage isolated (SecurityError)";
+  try {
+    void window.parent.document.title;
+    hostLeakResult = "SAME-ORIGIN HOST ACCESSIBLE";
+  } catch {}
+  const isolationEl = document.getElementById("isolation-check");
+  if (isolationEl) isolationEl.textContent = hostLeakResult;
+
+  function applyDesignTokens(tokens) {
+    if (!tokens || typeof tokens !== "object") return;
+    for (const [k, v] of Object.entries(tokens)) {
+      if (!ALLOWED_TOKENS.has(k)) continue;
+      const val = String(v).slice(0, 64);
+      if (/^[a-zA-Z0-9#(),.%\\s-]+$/.test(val)) {
+        document.documentElement.style.setProperty(k, val);
+      }
+    }
+  }
+
+  function renderSeats() {
+    const grid = document.getElementById("seat-grid");
+    if (!grid) return;
+    while (grid.firstChild) grid.removeChild(grid.firstChild);
+    for (const seat of SEATS) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "seat";
+      btn.disabled = !seat.available;
+      btn.setAttribute("aria-pressed", String(seat.id === selectedSeat.id));
+      btn.textContent = seat.id + " ($" + seat.priceUsd + ")" + (seat.available ? "" : " [Sold]");
+      btn.addEventListener("click", () => selectSeatById(seat.id));
+      grid.appendChild(btn);
+    }
+    const labelEl = document.getElementById("selected-label");
+    if (labelEl) {
+      labelEl.textContent = "Selected: " + selectedSeat.id + " ($" + selectedSeat.priceUsd + ")";
+    }
+  }
+
+  function selectSeatById(seatId) {
+    const found = SEATS.find((s) => s.id === seatId && s.available);
+    if (!found) return { ok: false, error: "Seat unavailable: " + seatId };
+    selectedSeat = found;
+    renderSeats();
+    if (hostPort) {
+      hostPort.postMessage({ type: "SEAT_SELECTED", seat: selectedSeat });
+    }
+    return { ok: true, seat: selectedSeat };
+  }
+
+  async function performCheckout() {
+    const statusEl = document.getElementById("island-status");
+    if (statusEl) statusEl.textContent = "Requesting ECDSA P-256 signature from island origin...";
+    try {
+      const res = await fetch(origin + "/api/island/sign-receipt", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          seatId: selectedSeat.id,
+          eventTitle: "Web Platform Futures Demo",
+          priceUsd: selectedSeat.priceUsd,
+          mode
+        })
+      });
+      const signed = await res.json();
+      if (statusEl) {
+        statusEl.textContent = "Issued receipt " + (signed.receipt ? signed.receipt.receiptId : "error");
+      }
+      if (hostPort) {
+        hostPort.postMessage({ type: "CHECKOUT_RECEIPT", signed });
+      } else if (window.parent !== window) {
+        window.parent.postMessage({ type: "CLASSIC_RECEIPT", signed }, "*");
+      }
+      return signed;
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      if (statusEl) statusEl.textContent = "Receipt error: " + message;
+      return { ok: false, error: message };
+    }
+  }
+
+  const checkoutBtn = document.getElementById("btn-checkout");
+  if (checkoutBtn) checkoutBtn.addEventListener("click", performCheckout);
+
+  window.addEventListener("message", (event) => {
+    if (event.data && event.data.type === "ISLAND_INIT" && event.ports && event.ports[0]) {
+      hostPort = event.ports[0];
+      if (event.data.tokens) applyDesignTokens(event.data.tokens);
+
+      hostPort.onmessage = async (msgEvent) => {
+        const msg = msgEvent.data || {};
+        if (msg.type === "UPDATE_TOKENS") {
+          applyDesignTokens(msg.tokens);
+        } else if (msg.type === "INVOKE_TOOL") {
+          let result;
+          if (msg.tool === "list_seats") {
+            result = { seats: SEATS, selected: selectedSeat };
+          } else if (msg.tool === "select_seat") {
+            result = selectSeatById(String(msg.args && msg.args.seatId || ""));
+          } else if (msg.tool === "checkout_with_passkey_demo") {
+            result = await performCheckout();
+          } else {
+            result = { error: "Unknown tool: " + msg.tool };
+          }
+          hostPort.postMessage({ type: "TOOL_RESULT", callId: msg.callId, tool: msg.tool, result });
+        }
+      };
+
+      if (activeObserver) activeObserver.disconnect();
+      activeObserver = new ResizeObserver(() => {
+        const height = Math.ceil(document.documentElement.getBoundingClientRect().height) + 4;
+        hostPort.postMessage({ type: "ISLAND_RESIZE", height });
+      });
+      activeObserver.observe(document.body);
+      hostPort.postMessage({
+        type: "ISLAND_READY",
+        height: Math.ceil(document.documentElement.getBoundingClientRect().height) + 4
+      });
+    }
+  });
+
+  renderSeats();
+})();
+`;
+  return new Response(request.method === "HEAD" ? null : js, {
+    status: 200,
+    headers: {
+      "Content-Type": "application/javascript; charset=utf-8",
+      "Cache-Control": "no-cache",
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
+}
+
+function handleSeatPickerIsland(request: Request, url: URL): Response {
+  const mode = url.searchParams.get("mode") === "classic" ? "classic" : "web-island";
+  const csp = buildIslandCsp(url.origin);
 
   const html = `<!doctype html>
 <html lang="en">
-<meta charset="utf-8">
-<title>Seat Picker (${mode})</title>
-<style>
-  :root {
-    --island-bg: #161d2f;
-    --island-fg: #e2e8f0;
-    --island-accent: #38bdf8;
-    --island-radius: 8px;
-    --island-font: system-ui, -apple-system, sans-serif;
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    padding: 12px;
-    background: var(--island-bg);
-    color: var(--island-fg);
-    font-family: var(--island-font);
-    font-size: 13px;
-  }
-  .card {
-    border: 1px solid rgba(148, 163, 184, 0.35);
-    border-radius: var(--island-radius);
-    padding: 12px;
-  }
-  .meta {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 10px;
-    font-size: 12px;
-    opacity: 0.85;
-  }
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-    margin-bottom: 10px;
-  }
-  button.seat {
-    cursor: pointer;
-    border: 1px solid rgba(148, 163, 184, 0.45);
-    border-radius: var(--island-radius);
-    padding: 8px 6px;
-    background: rgba(15, 23, 42, 0.35);
-    color: var(--island-fg);
-    font: inherit;
-    font-weight: 600;
-  }
-  button.seat[aria-pressed="true"] {
-    background: var(--island-accent);
-    color: #06131f;
-    border-color: var(--island-accent);
-  }
-  button.seat:disabled {
-    opacity: 0.38;
-    cursor: not-allowed;
-  }
-  .actions {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    flex-wrap: wrap;
-  }
-  button.primary {
-    cursor: pointer;
-    border: none;
-    border-radius: var(--island-radius);
-    padding: 8px 12px;
-    background: var(--island-accent);
-    color: #06131f;
-    font: inherit;
-    font-weight: 700;
-  }
-  .status {
-    margin-top: 8px;
-    font-size: 12px;
-    opacity: 0.9;
-  }
-</style>
-<body>
+<head>
+  <meta charset="utf-8">
+  <title>Seat Picker (${mode})</title>
+  <link rel="stylesheet" href="${url.origin}/islands/seat-picker.css">
+  <script src="${url.origin}/islands/seat-picker.js" defer></script>
+</head>
+<body data-mode="${mode}" data-origin="${url.origin}">
   <div class="card">
     <div class="meta">
       <strong>Mode: ${mode === "classic" ? "Classic Opaque Frame" : "&lt;web-island&gt; MessageChannel Contract"}</strong>
@@ -473,145 +750,17 @@ function handleSeatPickerIsland(url: URL): Response {
     </div>
     <div class="status" id="island-status">Ready.</div>
   </div>
-  <script nonce="${nonce}">
-    const CONFIG = ${configJson};
-    const ALLOWED_TOKENS = new Set([
-      "--island-bg",
-      "--island-fg",
-      "--island-accent",
-      "--island-radius",
-      "--island-font"
-    ]);
-    const SEATS = [
-      { id: "A1", priceUsd: 45, available: true },
-      { id: "A2", priceUsd: 45, available: true },
-      { id: "A3", priceUsd: 55, available: false },
-      { id: "B1", priceUsd: 65, available: true },
-      { id: "B2", priceUsd: 65, available: true },
-      { id: "B3", priceUsd: 75, available: true }
-    ];
-    let selectedSeat = SEATS[0];
-    let hostPort = null;
-
-    // Verify sandboxed null-origin isolation from host storage/DOM
-    let hostLeakResult = "DOM/storage isolated (SecurityError)";
-    try {
-      void window.parent.document.title;
-      hostLeakResult = "SAME-ORIGIN HOST ACCESSIBLE";
-    } catch {}
-    document.getElementById("isolation-check").textContent = hostLeakResult;
-
-    function applyDesignTokens(tokens) {
-      if (!tokens || typeof tokens !== "object") return;
-      for (const [k, v] of Object.entries(tokens)) {
-        if (!ALLOWED_TOKENS.has(k)) continue;
-        const val = String(v).slice(0, 64);
-        if (/^[a-zA-Z0-9#(),.%\\s-]+$/.test(val)) {
-          document.documentElement.style.setProperty(k, val);
-        }
-      }
-    }
-
-    function renderSeats() {
-      const grid = document.getElementById("seat-grid");
-      while (grid.firstChild) grid.removeChild(grid.firstChild);
-      for (const seat of SEATS) {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "seat";
-        btn.disabled = !seat.available;
-        btn.setAttribute("aria-pressed", String(seat.id === selectedSeat.id));
-        btn.textContent = seat.id + " ($" + seat.priceUsd + ")" + (seat.available ? "" : " [Sold]");
-        btn.addEventListener("click", () => selectSeatById(seat.id));
-        grid.appendChild(btn);
-      }
-      document.getElementById("selected-label").textContent =
-        "Selected: " + selectedSeat.id + " ($" + selectedSeat.priceUsd + ")";
-    }
-
-    function selectSeatById(seatId) {
-      const found = SEATS.find((s) => s.id === seatId && s.available);
-      if (!found) return { ok: false, error: "Seat unavailable: " + seatId };
-      selectedSeat = found;
-      renderSeats();
-      if (hostPort) {
-        hostPort.postMessage({ type: "SEAT_SELECTED", seat: selectedSeat });
-      }
-      return { ok: true, seat: selectedSeat };
-    }
-
-    async function performCheckout() {
-      const statusEl = document.getElementById("island-status");
-      statusEl.textContent = "Requesting ECDSA P-256 signature from island origin...";
-      const res = await fetch(CONFIG.origin + "/api/island/sign-receipt", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          seatId: selectedSeat.id,
-          eventTitle: "Web Platform Futures Demo",
-          priceUsd: selectedSeat.priceUsd,
-          mode: CONFIG.mode
-        })
-      });
-      const signed = await res.json();
-      statusEl.textContent = "Issued receipt " + (signed.receipt ? signed.receipt.receiptId : "error");
-      if (hostPort) {
-        hostPort.postMessage({ type: "CHECKOUT_RECEIPT", signed });
-      } else if (window.parent !== window) {
-        window.parent.postMessage({ type: "CLASSIC_RECEIPT", signed }, "*");
-      }
-      return signed;
-    }
-
-    document.getElementById("btn-checkout").addEventListener("click", performCheckout);
-
-    window.addEventListener("message", (event) => {
-      if (event.data && event.data.type === "ISLAND_INIT" && event.ports && event.ports[0]) {
-        hostPort = event.ports[0];
-        if (event.data.tokens) applyDesignTokens(event.data.tokens);
-
-        hostPort.onmessage = async (msgEvent) => {
-          const msg = msgEvent.data || {};
-          if (msg.type === "UPDATE_TOKENS") {
-            applyDesignTokens(msg.tokens);
-          } else if (msg.type === "INVOKE_TOOL") {
-            let result;
-            if (msg.tool === "list_seats") {
-              result = { seats: SEATS, selected: selectedSeat };
-            } else if (msg.tool === "select_seat") {
-              result = selectSeatById(String(msg.args && msg.args.seatId || ""));
-            } else if (msg.tool === "checkout_with_passkey_demo") {
-              result = await performCheckout();
-            } else {
-              result = { error: "Unknown tool: " + msg.tool };
-            }
-            hostPort.postMessage({ type: "TOOL_RESULT", callId: msg.callId, tool: msg.tool, result });
-          }
-        };
-
-        const ro = new ResizeObserver(() => {
-          const height = Math.ceil(document.documentElement.getBoundingClientRect().height) + 4;
-          hostPort.postMessage({ type: "ISLAND_RESIZE", height });
-        });
-        ro.observe(document.body);
-        hostPort.postMessage({
-          type: "ISLAND_READY",
-          height: Math.ceil(document.documentElement.getBoundingClientRect().height) + 4
-        });
-      }
-    });
-
-    renderSeats();
-  </script>
 </body>
 </html>`;
 
-  return new Response(html, {
+  return new Response(request.method === "HEAD" ? null : html, {
     status: 200,
     headers: {
       "Content-Type": "text/html; charset=utf-8",
-      "Cache-Control": "no-store",
+      "Cache-Control": "no-cache",
       "Content-Security-Policy": csp,
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "no-referrer",
     },
   });
 }
