@@ -27,25 +27,25 @@
       </div>
       <h1>Hypermedia Islands Lab</h1>
       <p class="hero-thesis">
-        <strong>Hypothesis:</strong> Implementing all four hypermedia directions (<code>A -&gt; B</code>, <code>A &lt;- B</code> StretchText/transclusion, <code>B -&gt; A</code> backlinks, <code>B &lt;- A</code> shareable <code>#trail=</code> and <code>#t=</code> hashes) lets web documents compose verifiable context without link rot, bounded by upstream framing headers and client-only JS hydration.
+        Standard HTML links only jump one way from page A to page B. This workbench tests four link directions in plain browser URLs—pulling slices of another page inline, tracking who links back, and sharing whole reading trails and audio clips via <a href="https://developer.mozilla.org/en-US/docs/Web/URI/Reference/Fragment/Text_fragments" target="_blank" rel="noopener noreferrer">Text Fragments</a>, <a href="https://developer.mozilla.org/en-US/docs/Web/API/View_Transition_API" target="_blank" rel="noopener noreferrer">View Transitions</a>, and a safe <a href="https://developers.cloudflare.com/workers/runtime-apis/html-rewriter/" target="_blank" rel="noopener noreferrer">HTMLRewriter</a> fetcher.
       </p>
     </div>
   </header>
 
   <main>
-    <section class="why-callout" aria-label="Problem statement, hypothesis signals, and starting steps">
+    <section class="why-callout" aria-label="Why this matters, what it opens up, and how the tests work">
       <div class="why-callout-grid">
         <div class="why-callout-item">
-          <span class="why-label">Why this exists</span>
-          <p>HTML standardized one-way <code>A -&gt; B</code> navigation via <code>&lt;a&gt;</code>, leaving inline StretchText transclusion, shareable reader trails, and verifiable fragment addressing unstandardized.</p>
+          <span class="why-label">Why this matters</span>
+          <p>Web links (<code>&lt;a&gt;</code>) only carry you away to another tab. You cannot expand a cited paragraph in place, inspect which pages point back, or send a colleague a multi-page reading path without copying screenshots or relying on a third-party app.</p>
         </div>
         <div class="why-callout-item">
-          <span class="why-label">Confirm vs. falsify</span>
-          <p><strong>Confirm:</strong> fetch live HTTPS pages via the SSRF guard + <code>HTMLRewriter</code>, expand StretchText depths 0–3, and serialize <code>#trail=</code> + <code>#:~:text=</code> + <code>#t=</code> links. <strong>Falsify:</strong> upstream <code>X-Frame-Options: DENY</code>, CSP <code>frame-ancestors 'none'</code>, or empty JS-hydrated SPA shells block framing or static extraction.</p>
+          <span class="why-label">What this opens up</span>
+          <p>Pulling live excerpts across pages with <a href="https://en.wikipedia.org/wiki/StretchText" target="_blank" rel="noopener noreferrer">StretchText</a> depth sliders, linking to exact sentences via <code>#:~:text=</code>, jumping straight into audio ranges with <a href="https://www.w3.org/TR/media-frags/" target="_blank" rel="noopener noreferrer"><code>#t=</code> Media Fragments</a>, and sharing full research trails inside a plain <code>#trail=</code> URL hash.</p>
         </div>
         <div class="why-callout-item">
-          <span class="why-label">What to try first</span>
-          <p>Click a live or falsification preset (<em>X-Frame-Options: DENY</em>, <em>Empty SPA Shell</em>, or <em>Test SSRF</em>), slide <strong>Depth (0–3)</strong> to expand StretchText, play the <strong>#t=0.4,1.6</strong> WAV slice, then open <strong>2. Link-Graph vs. Transclusion</strong>.</p>
+          <span class="why-label">How the tests work</span>
+          <p>Fetch a live page or a built-in failure probe (<em>X-Frame-Options: DENY</em>, <em>Empty JS-Only SPA</em>, or a blocked local IP), drag <strong>Depth (0–3)</strong> to expand text inline, play the <strong>#t=0.4,1.6</strong> audio clip, check the pinned key receipt, then test referral traffic in Tab 2.</p>
         </div>
       </div>
     </section>
@@ -59,8 +59,8 @@
 
     <div class="tabs-bar">
       <nav class="tabs" role="tablist" aria-label="Hypermedia lab views">
-        <button type="button" id="tab-btn-hypermedia" class="tab-btn" role="tab" aria-selected="true" aria-controls="tab-hypermedia" tabindex="0" data-tab="hypermedia">1. 4-Direction Hypermedia Surface</button>
-        <button type="button" id="tab-btn-graph" class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-graph" tabindex="-1" data-tab="graph">2. Link-Graph vs. Transclusion</button>
+        <button type="button" id="tab-btn-hypermedia" class="tab-btn" role="tab" aria-selected="true" aria-controls="tab-hypermedia" tabindex="0" data-tab="hypermedia">1. Four-Way Links &amp; Live Reader</button>
+        <button type="button" id="tab-btn-graph" class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-graph" tabindex="-1" data-tab="graph">2. Publisher Traffic Simulator</button>
       </nav>
       <a class="tab-link-pill" href="https://web-island-host-shell.kinlan-test.workers.dev" target="_blank" rel="noopener noreferrer">&lt;web-island&gt; Multi-Origin Host Shell &#8599;</a>
     </div>
@@ -69,42 +69,42 @@
     <section id="tab-hypermedia" role="tabpanel" aria-labelledby="tab-btn-hypermedia">
       <div class="guide-band">
         <div class="panel panel-flush">
-          <h2>How This Works &amp; 3 Things To Try</h2>
-          <p class="lead">Pull any public <code>https://</code> page through the SSRF-shielded Cloudflare Worker (<code>/api/fetch-doc</code> + native <code>HTMLRewriter</code>), adjust inline StretchText depth, merge two documents with citation fragments, and save a trail into the URL hash.</p>
+          <h2>3 Things To Try</h2>
+          <p class="lead">Load any public <code>https://</code> page through the safe edge fetcher (<code>/api/fetch-doc</code>), expand cited text at four levels of detail, merge overlapping ideas from two pages, and pack your reading path into a shareable URL.</p>
           <ol class="experiments-list">
-            <li><strong>Test live extraction &amp; falsification probes:</strong> Click <em>Live: aifoc.us/hypermedia/</em>, then compare <em>Falsify: X-Frame-Options: DENY</em>, <em>Falsify: Empty SPA Shell</em>, and <em>Test SSRF: http://127.0.0.1/</em>.</li>
-            <li><strong>StretchText &amp; Text Fragments:</strong> Drag the <em>Depth (0–3)</em> slider (unique CSS View Transition names per card) to step through headline, 1-sentence, 2-sentence, and full multi-sentence expansion.</li>
-            <li><strong>Build a Memex <code>#trail=</code> &amp; real <code>#t=</code> audio slice:</strong> Click spatial region cards or <em>Play Audio #t=0.4,1.6</em> to seek and play a real in-memory PCM WAV <code>Blob</code> bound to <code>&lt;audio controls&gt;</code>.</li>
+            <li><strong>Compare live pages against real-world blockers:</strong> Click <em>Live: aifoc.us/hypermedia/</em>, then try <em>Block test: X-Frame-Options DENY</em>, <em>Block test: Empty JS-only SPA</em>, and <em>Security test: block 127.0.0.1</em> to see what blocks embedding or extraction.</li>
+            <li><strong>Expand cited text inline (StretchText):</strong> Drag the <em>Depth (0–3)</em> slider to switch smoothly between headline, one sentence, two sentences, and the full section using CSS <a href="https://developer.mozilla.org/en-US/docs/Web/API/View_Transition_API" target="_blank" rel="noopener noreferrer">View Transitions</a>.</li>
+            <li><strong>Build a shareable <code>#trail=</code> &amp; seek audio with <code>#t=</code>:</strong> Click the four link-direction tiles to log steps in the URL hash, then click <em>Play Audio #t=0.4,1.6</em> to seek straight into a generated WAV clip.</li>
           </ol>
         </div>
 
         <figure class="diagram-card" aria-labelledby="arch-hm-title">
           <div class="arch-head">
-            <span class="arch-kicker">Architecture</span>
-            <span id="arch-hm-title" class="arch-heading">Four Link Directions Beyond <code>&lt;a&gt;</code></span>
+            <span class="arch-kicker">How It Works</span>
+            <span id="arch-hm-title" class="arch-heading">Four Link Directions Beyond Standard <code>&lt;a&gt;</code></span>
           </div>
           <div class="arch-origin-zone">
-            <div class="arch-zone-label">Browser Client State · #:~:text= · #trail= · PCM WAV #t=</div>
+            <div class="arch-zone-label">Stored in the URL · Exact text (#:~:text=) · Trail (#trail=) · Audio slice (#t=)</div>
             <div class="arch-quad-grid">
               <section class="arch-node arch-node-accent" aria-label="A to B standard navigation">
                 <span class="arch-node-tag">A -&gt; B</span>
-                <h3 class="arch-node-title">Standard Navigation</h3>
-                <p class="arch-note-muted">Outbound hyperlinks with one-click Card B transclusion.</p>
+                <h3 class="arch-node-title">Jump Out</h3>
+                <p class="arch-note-muted">Normal outbound link, plus one click to pull Card B inline.</p>
               </section>
               <section class="arch-node arch-node-allow" aria-label="A from B StretchText and merge">
                 <span class="arch-node-tag arch-tag-allow">A &lt;- B</span>
-                <h3 class="arch-node-title">StretchText &amp; Merge</h3>
-                <p class="arch-note-muted">Inline 0–3 depth expansion and <code>A &oplus; B</code> citation merge.</p>
+                <h3 class="arch-node-title">Pull Slice Inline</h3>
+                <p class="arch-note-muted">Expand detail 0–3 in place and merge overlapping points (<code>A &oplus; B</code>).</p>
               </section>
               <section class="arch-node arch-node-warn" aria-label="B to A inbound backlinks">
                 <span class="arch-node-tag arch-tag-warn">B -&gt; A</span>
-                <h3 class="arch-node-title">Inbound Backlinks</h3>
-                <p class="arch-note-muted">Corpus plus session-fetched reverse link discovery.</p>
+                <h3 class="arch-node-title">Who Links Here</h3>
+                <p class="arch-note-muted">Reverse links from saved docs and pages you fetch in this session.</p>
               </section>
               <section class="arch-node arch-node-client" aria-label="B from A reader trails">
                 <span class="arch-node-tag">B &lt;- A</span>
-                <h3 class="arch-node-title">Reader Trails &amp; <code>#t=</code></h3>
-                <p class="arch-note-muted">Base64url <code>#trail=</code>, spatial anchors, and WAV slices.</p>
+                <h3 class="arch-node-title">Reading Trail &amp; <code>#t=</code></h3>
+                <p class="arch-note-muted">Portable <code>#trail=</code> path, region notes, and playable audio slices.</p>
               </section>
             </div>
           </div>
@@ -116,11 +116,11 @@
           </div>
           <section class="arch-worker-bar" aria-label="Cloudflare Edge SSRF Proxy">
             <div class="arch-worker-head">
-              <h3 class="arch-worker-title">Edge SSRF Proxy + <code>HTMLRewriter</code> <code class="arch-inline-file">src/worker.ts</code></h3>
+              <h3 class="arch-worker-title">Safe Edge Page Fetcher <code class="arch-inline-file">src/worker.ts</code></h3>
               <span class="arch-worker-badge">512 KiB Cap</span>
             </div>
             <p class="arch-worker-desc">
-              Blocks HTTP, non-443 ports, loopback/private CIDRs, and unsafe 3xx hops; strips <code>&lt;nav&gt;</code>/<code>&lt;footer&gt;</code>/<code>&lt;script&gt;</code> without punctuation-spacing artifacts; reports <code>X-Frame-Options</code>, CSP <code>frame-ancestors</code>, and hydration word counts.
+              Blocks non-HTTPS URLs, private IPs, and unsafe redirects; strips page chrome with <code>HTMLRewriter</code> so sentence quotes stay clean; reports framing blocks (<code>X-Frame-Options</code>, CSP) and empty JS-only shells.
             </p>
           </section>
         </figure>
@@ -129,7 +129,8 @@
       <div class="workspace-split">
         <div class="workspace-main">
           <div class="panel">
-            <h2>Live Document Loader</h2>
+            <h2>Load Two Documents (Card A + Card B)</h2>
+            <p class="lead">Pick a starting document for Card A, then load any public HTTPS article—or a built-in failure probe—into Card B to inspect its headers and extractable text.</p>
             <div class="controls">
               <label for="doc-a-select"><strong>Card A:</strong></label>
               <select id="doc-a-select"></select>
@@ -140,54 +141,58 @@
             <div class="preset-row" aria-label="Quick URL probes">
               <button type="button" class="preset-btn" data-probe-url="https://aifoc.us/hypermedia/">Live: aifoc.us/hypermedia/</button>
               <button type="button" class="preset-btn" data-probe-url="https://aifoc.us/embedding/">Live: aifoc.us/embedding/</button>
-              <button type="button" class="preset-btn preset-btn-warn" data-probe-url="https://hypermedia-islands-lab.kinlan-test.workers.dev/probes/xfo-deny">Falsify: X-Frame-Options: DENY</button>
-              <button type="button" class="preset-btn preset-btn-warn" data-probe-url="https://hypermedia-islands-lab.kinlan-test.workers.dev/probes/spa-shell">Falsify: Empty SPA Shell</button>
-              <button type="button" class="preset-btn preset-btn-danger" data-probe-url="http://127.0.0.1/">Test SSRF: http://127.0.0.1/</button>
-              <button type="button" class="preset-btn preset-btn-danger" data-probe-url="https://169.254.169.254/latest/meta-data/">Test SSRF: 169.254.169.254</button>
+              <button type="button" class="preset-btn preset-btn-warn" data-probe-url="https://hypermedia-islands-lab.kinlan-test.workers.dev/probes/xfo-deny">Block test: X-Frame-Options DENY</button>
+              <button type="button" class="preset-btn preset-btn-warn" data-probe-url="https://hypermedia-islands-lab.kinlan-test.workers.dev/probes/spa-shell">Block test: Empty JS-only SPA</button>
+              <button type="button" class="preset-btn preset-btn-danger" data-probe-url="http://127.0.0.1/">Security test: block 127.0.0.1</button>
+              <button type="button" class="preset-btn preset-btn-danger" data-probe-url="https://169.254.169.254/latest/meta-data/">Security test: block 169.254.169.254</button>
             </div>
-            <div id="fetch-status" class="lead lead-tight" aria-live="polite">Ready. Select a corpus node or fetch any public HTTPS URL.</div>
+            <div id="fetch-status" class="lead lead-tight" aria-live="polite">Ready. Pick a starting document or click any preset above.</div>
             <div id="fetch-diagnostics" class="diag-strip" aria-live="polite"></div>
           </div>
 
           <div class="split">
             <div class="panel">
-              <h3>A &lt;- B StretchText Expansion</h3>
+              <h3>A &lt;- B Expand Cited Text Inline (StretchText)</h3>
+              <p class="lead">Slide between headline-only and full prose without leaving the page; each section keeps a deep link to its exact sentence.</p>
               <div class="controls">
                 <label for="stretch-depth">Depth (0–3):</label>
                 <input type="range" id="stretch-depth" min="0" max="3" value="2">
                 <span id="stretch-depth-label" class="badge badge-ok">Level 2</span>
-                <button type="button" id="btn-summarizer" class="secondary">Built-in Summarizer</button>
+                <button type="button" id="btn-summarizer" class="secondary">Try Browser Summarizer</button>
               </div>
               <div id="summarizer-status" class="lead" aria-live="polite"></div>
               <div id="stretch-container"></div>
             </div>
 
             <div class="panel">
-              <h3>B -&gt; A Backlinks &amp; A -&gt; B Outbound</h3>
+              <h3>B -&gt; A Backlinks &amp; A -&gt; B Outbound Links</h3>
+              <p class="lead">See which loaded documents point back to Card A, or pull any outbound target directly into Card B.</p>
               <div id="backlinks-container"></div>
-              <h3 class="section-subhead">Outbound Links (Click to Transclude B)</h3>
+              <h3 class="section-subhead">Outbound Links (Click to Pull into Card B)</h3>
               <div id="outbound-container"></div>
             </div>
           </div>
 
           <div class="split">
             <div class="panel">
-              <h3>A &oplus; B Context Merger</h3>
+              <h3>A &oplus; B Side-by-Side Context Merge</h3>
+              <p class="lead">Finds shared terms across Card A and Card B and builds highlighted <code>#:~:text=</code> citations back to both sources.</p>
               <div id="context-merge-container"></div>
             </div>
 
             <div class="panel">
-              <h3>B &lt;- A Memex <code>#trail=</code> &amp; Rich Anchors</h3>
+              <h3>B &lt;- A Shareable Trail (<code>#trail=</code>) &amp; Audio Slice (<code>#t=</code>)</h3>
+              <p class="lead">Every step you log is encoded in the URL hash so another person can reopen the exact reading path or audio range with no account.</p>
               <div class="controls">
                 <button type="button" id="btn-copy-trail" class="secondary">Copy #trail= URL</button>
                 <button type="button" id="btn-clear-trail" class="secondary">Reset Trail</button>
                 <button type="button" id="btn-play-fragment" class="secondary">Play Audio #t=0.4,1.6</button>
               </div>
               <audio id="media-fragment-audio" class="media-audio" controls preload="metadata"></audio>
-              <div id="media-fragment-status" class="lead lead-tight media-status" aria-live="polite">3.0s PCM WAV Blob ready. Reopening a #t=start,end hash seeks automatically.</div>
+              <div id="media-fragment-status" class="lead lead-tight media-status" aria-live="polite">3.0s WAV audio clip ready. Reopening a #t=start,end link seeks automatically.</div>
               <div id="trail-url-preview" class="badge badge-warn trail-preview"></div>
               <div id="trail-list" class="trail-list"></div>
-              <p class="lead">Click any spatial region below to append a spatial anchor to your trail:</p>
+              <p class="lead">Click any direction tile below to append a step to your shareable trail:</p>
               <div id="spatial-regions" class="spatial-grid" role="group" aria-label="Interactive spatial trail regions">
                 <button type="button" class="spatial-region spatial-region-accent" data-region="A -> B Navigational Anchor">
                   <span class="spatial-code">1. A -&gt; B</span>
@@ -210,37 +215,36 @@
           </div>
 
           <div class="panel">
-            <h3>Companion Lab &amp; Pinned Manifest Key Verification</h3>
+            <h3>Verify Signed Receipts Against a Pinned Origin Key</h3>
             <p class="lead">
-              The full multi-island composition workbench (including a separate-origin companion Worker at <code>web-island-seats-origin.kinlan-test.workers.dev</code>) now lives in the dedicated
-              <a href="https://web-island-host-shell.kinlan-test.workers.dev" target="_blank" rel="noopener noreferrer">&lt;web-island&gt; Host Shell</a> lab.
-              Below you can still test this Worker's pinned ECDSA P-256 receipt key from <code>/.well-known/web-island.json</code> against an attacker-forged JWK:
+              When a page quotes or embeds an action from another site, trusting a public key embedded inside the receipt itself lets an attacker forge anything. Test verifying against the pinned key published at <code>/.well-known/web-island.json</code> versus a forged key—or open the full multi-origin widget bench in
+              <a href="https://web-island-host-shell.kinlan-test.workers.dev" target="_blank" rel="noopener noreferrer">&lt;web-island&gt; Host Shell</a>.
             </p>
             <div class="controls">
-              <span id="pinned-verify-badge" class="badge badge-warn" aria-live="polite">Loading pinned JWK from /.well-known/web-island.json...</span>
-              <button type="button" id="btn-verify-pinned" class="secondary">Sign &amp; Verify With Pinned JWK</button>
-              <button type="button" id="btn-forge-attacker" class="secondary">Forge Receipt With Attacker Key</button>
+              <span id="pinned-verify-badge" class="badge badge-warn" aria-live="polite">Loading pinned key from /.well-known/web-island.json...</span>
+              <button type="button" id="btn-verify-pinned" class="secondary">Verify Official Signed Receipt</button>
+              <button type="button" id="btn-forge-attacker" class="secondary">Test Forged Attacker Receipt</button>
             </div>
             <div id="pinned-verify-detail" class="lead lead-tight" aria-live="polite"></div>
           </div>
         </div>
 
         <aside class="inspector-pane" aria-label="Hypermedia code and URL inspector">
-          <h2>Hypermedia Code &amp; URL State</h2>
-          <p class="inspector-sub">Live SSRF guard rules, <code>HTMLRewriter</code> extraction, <code>#:~:text=</code> encoder, and serialized <code>#trail=</code> state. <a class="inspector-link" href="https://github.com/PaulKinlan/hypermedia-islands-lab/blob/main/src/ssrf.ts" target="_blank" rel="noopener noreferrer">View src/ssrf.ts</a></p>
+          <h2>Live Inspector &amp; Source Rules</h2>
+          <p class="inspector-sub">Inspect the decoded <code>#trail=</code> payload, safe-fetch blocklist, and pinned-key check in real time. <a class="inspector-link" href="https://github.com/PaulKinlan/hypermedia-islands-lab/blob/main/src/ssrf.ts" target="_blank" rel="noopener noreferrer">View src/ssrf.ts</a></p>
 
           <details class="wire-section" name="wire-hm" open>
-            <summary>1. Live Decoded #trail= JSON &amp; Diagnostics</summary>
+            <summary>1. Live Decoded #trail= JSON &amp; Fetch Diagnostics</summary>
             <pre class="code-view" tabindex="0"><code id="hm-wire-state" data-lang="json"></code></pre>
           </details>
 
           <details class="wire-section" name="wire-hm">
-            <summary>2. Edge SSRF Proxy + HTMLRewriter (src/ssrf.ts)</summary>
+            <summary>2. Safe Edge Fetcher &amp; HTMLRewriter (src/ssrf.ts)</summary>
             <pre class="code-view" tabindex="0"><code id="hm-code-ssrf" data-lang="js"></code></pre>
           </details>
 
           <details class="wire-section" name="wire-hm">
-            <summary>3. Pinned JWK Verification (verifyPinnedReceipt)</summary>
+            <summary>3. Pinned Public-Key Check (verifyPinnedReceipt)</summary>
             <pre class="code-view" tabindex="0"><code id="hm-code-pinned" data-lang="js"></code></pre>
           </details>
         </aside>
@@ -250,8 +254,8 @@
     <!-- TAB 2 -->
     <section id="tab-graph" class="hidden" role="tabpanel" aria-labelledby="tab-btn-graph">
       <div class="panel">
-        <h2>Link-Graph vs. Transclusion &amp; Crawl-Gate Simulation</h2>
-        <p class="lead">Calculates steady-state PageRank authority (25 iterations, base damping <code>0.85</code>) and publisher referral click-through retention as inline transclusion, publisher paywall/login gating (never gating <code>index-hub</code>), and direct answer absorption increase.</p>
+        <h2>Publisher Traffic &amp; Link-Graph Simulator</h2>
+        <p class="lead">Drag the sliders to see how inline transclusion, publisher paywalls/login walls (which never block the central <code>index-hub</code>), and direct answer summaries change each site's link authority (PageRank) and click-through traffic.</p>
         <div class="controls">
           <label for="sim-transclusion">Transclusion Ratio <input type="range" id="sim-transclusion" min="0" max="100" value="30"> <code id="val-transclusion">30%</code></label>
           <label for="sim-paywall">Publisher Paywall / Login Ratio <input type="range" id="sim-paywall" min="0" max="80" value="15"> <code id="val-paywall">15%</code></label>
@@ -352,6 +356,24 @@ const valid = await verifyPinnedReceipt(signed, manifest.receiptSigningKey.publi
         </div>
       </div>
     </section>
+
+    <details class="glossary-panel">
+      <summary>Key terms &amp; further reading</summary>
+      <dl class="glossary-list">
+        <dt><a href="https://en.wikipedia.org/wiki/StretchText" target="_blank" rel="noopener noreferrer">StretchText &#8599;</a></dt>
+        <dd>An inline reading pattern where a headline expands in place into deeper paragraphs instead of jumping away to a separate page.</dd>
+        <dt><a href="https://developer.mozilla.org/en-US/docs/Web/URI/Reference/Fragment/Text_fragments" target="_blank" rel="noopener noreferrer">URL Text Fragments (#:~:text=) &#8599;</a></dt>
+        <dd>A browser URL hash syntax that scrolls straight to and highlights a specific quoted phrase on the target page.</dd>
+        <dt><a href="https://www.w3.org/TR/media-frags/" target="_blank" rel="noopener noreferrer">Media Fragments (#t=) &#8599;</a></dt>
+        <dd>A standard URL fragment format (such as <code>#t=0.4,1.6</code>) that points directly to a start and end timestamp inside audio or video.</dd>
+        <dt><a href="https://developer.mozilla.org/en-US/docs/Web/API/View_Transition_API" target="_blank" rel="noopener noreferrer">View Transitions API &#8599;</a></dt>
+        <dd>A browser API that animates DOM state changes—here, smoothly morphing StretchText cards as you move the depth slider.</dd>
+        <dt><a href="https://developers.cloudflare.com/workers/runtime-apis/html-rewriter/" target="_blank" rel="noopener noreferrer">Cloudflare HTMLRewriter &#8599;</a></dt>
+        <dd>A streaming HTML parser on Cloudflare Workers that strips navigation chrome and extracts clean article text without regex bugs.</dd>
+        <dt><a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/frame-ancestors" target="_blank" rel="noopener noreferrer">Framing Headers &amp; SSRF Guards &#8599;</a></dt>
+        <dd><code>X-Frame-Options</code> and CSP <code>frame-ancestors</code> stop third-party sites from embedding a page, while SSRF guards block servers from fetching private or loopback IPs.</dd>
+      </dl>
+    </details>
   </main>
 
   <footer>
