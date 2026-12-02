@@ -88,6 +88,12 @@ function isBlockedIpv6(rawHost: string): string | null {
   return "Direct IPv6 literal hosts are restricted to prevent internal routing";
 }
 
+/**
+ * Validates that a target URL is a public HTTPS endpoint on port 443.
+ * Note: JavaScript pre-connect validation cannot inspect resolved DNS A/AAAA records
+ * (DNS rebinding); in Cloudflare Workers production, egress isolation at the network
+ * layer blocks private/internal routing after DNS resolution.
+ */
 export function validatePublicHttpsUrl(rawUrl: string): UrlValidationResult {
   let url: URL;
   try {
@@ -110,7 +116,13 @@ export function validatePublicHttpsUrl(rawUrl: string): UrlValidationResult {
   if (!host) {
     return { ok: false, reason: "Missing hostname" };
   }
-  if (BLOCKED_HOSTNAMES.has(host) || host.endsWith(".localhost") || host.endsWith(".local") || host.endsWith(".internal") || host.endsWith(".home.arpa")) {
+  if (
+    BLOCKED_HOSTNAMES.has(host) ||
+    host.endsWith(".localhost") ||
+    host.endsWith(".local") ||
+    host.endsWith(".internal") ||
+    host.endsWith(".home.arpa")
+  ) {
     return { ok: false, reason: "Internal or reserved hostname blocked" };
   }
 
@@ -141,7 +153,7 @@ function decodeHtmlEntities(input: string): string {
     .replace(/&rdquo;|&ldquo;/g, '"')
     .replace(/&mdash;/g, "—")
     .replace(/&ndash;/g, "–")
-    .replace(/&hellip;/g, "...")
+    .replace(/&hellip;|&mldr;/g, "...")
     .replace(/&#x([0-9a-fA-F]+);/g, (_m, hex) => {
       const cp = Number.parseInt(hex, 16);
       return Number.isFinite(cp) && cp > 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : "";
@@ -155,27 +167,46 @@ function decodeHtmlEntities(input: string): string {
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
     .replace(/&#39;|&apos;/g, "'")
-    .replace(/&nbsp;/g, " ")
+    .replace(/&nbsp;/g, " ");
+}
+
+export function normalizeExtractedText(input: string): string {
+  return decodeHtmlEntities(input)
     .replace(/\s+/g, " ")
+    .replace(/\s+([.,;:!?)\]])/g, "$1")
+    .replace(/([(\[])\s+/g, "$1")
     .trim();
 }
 
+const BLOCK_TAG_RE =
+  /<\/?(?:p|div|br|li|ul|ol|h[1-6]|tr|td|th|blockquote|section|article|main|header|footer|nav|aside|hr|dt|dd|figcaption|figure|pre)\b[^>]*>/gi;
+
 function stripTags(html: string): string {
-  return decodeHtmlEntities(html.replace(/<[^>]+>/g, " "));
+  const withBlockSpaces = html.replace(BLOCK_TAG_RE, " ").replace(/<[^>]+>/g, "");
+  return normalizeExtractedText(withBlockSpaces);
 }
 
-function buildTextFragment(baseUrl: string, text: string): string {
+export function buildTextFragment(baseUrl: string, text: string): string {
   const words = text.split(/\s+/).filter(Boolean);
   if (words.length === 0) return baseUrl;
   const snippet = words.slice(0, 6).join(" ").replace(/[,#]/g, "");
   return `${baseUrl.split("#")[0]}#:~:text=${encodeURIComponent(snippet)}`;
 }
 
-export function extractReadableDoc(html: string, sourceUrl: string): ExtractedDoc {
-  const cleanHtml = html
+function stripIgnoredBlocks(html: string): string {
+  return html
     .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ")
     .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ")
-    .replace(/<noscript\b[^>]*>[\s\S]*?<\/noscript>/gi, " ");
+    .replace(/<noscript\b[^>]*>[\s\S]*?<\/noscript>/gi, " ")
+    .replace(/<template\b[^>]*>[\s\S]*?<\/template>/gi, " ")
+    .replace(/<svg\b[^>]*>[\s\S]*?<\/svg>/gi, " ")
+    .replace(/<nav\b[^>]*>[\s\S]*?<\/nav>/gi, " ")
+    .replace(/<footer\b[^>]*>[\s\S]*?<\/footer>/gi, " ")
+    .replace(/<aside\b[^>]*>[\s\S]*?<\/aside>/gi, " ");
+}
+
+export function extractReadableDoc(html: string, sourceUrl: string): ExtractedDoc {
+  const cleanHtml = stripIgnoredBlocks(html);
 
   const titleMatch = cleanHtml.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i);
   const h1Match = cleanHtml.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i);
@@ -239,7 +270,7 @@ export function extractReadableDoc(html: string, sourceUrl: string): ExtractedDo
   const linkRegex = /<a\b[^>]*href\s*=\s*(?:"([^"]*)"|'([^']*)')[^>]*>([\s\S]*?)<\/a>/gi;
   let linkMatch: RegExpExecArray | null;
   while ((linkMatch = linkRegex.exec(cleanHtml)) !== null && links.length < 24) {
-    const rawHref = decodeHtmlEntities(linkMatch[1] ?? linkMatch[2] ?? "");
+    const rawHref = decodeHtmlEntities(linkMatch[1] ?? linkMatch[2] ?? "").trim();
     const anchorText = stripTags(linkMatch[3]);
     if (!rawHref || rawHref.startsWith("#") || !anchorText) continue;
     try {
@@ -251,6 +282,168 @@ export function extractReadableDoc(html: string, sourceUrl: string): ExtractedDo
       links.push({ href: normalized, text: anchorText.slice(0, 90) });
     } catch {
       continue;
+    }
+  }
+
+  return { url: sourceUrl, title, sections, links };
+}
+
+/**
+ * Uses Cloudflare Workers' native streaming HTMLRewriter when available, skipping
+ * <nav>, <footer>, <aside>, <script>, <style>, <noscript>, <template>, and <svg>
+ * without inserting stray spaces before punctuation. Falls back to extractReadableDoc()
+ * in runtimes where HTMLRewriter is absent (such as Node unit tests).
+ */
+export async function extractReadableDocAsync(
+  html: string,
+  sourceUrl: string,
+): Promise<ExtractedDoc> {
+  if (typeof HTMLRewriter !== "function") {
+    return extractReadableDoc(html, sourceUrl);
+  }
+
+  let ignoreDepth = 0;
+  let inTitle = false;
+  let titleBuf = "";
+  let firstH1 = "";
+
+  let activeBlock: { tag: string; buf: string } | null = null;
+  let activeLink: { href: string; buf: string } | null = null;
+
+  const rawBlocks: Array<{ tag: string; text: string }> = [];
+  const links: ExtractedLink[] = [];
+  const seenHrefs = new Set<string>();
+
+  const rewriter = new HTMLRewriter()
+    .on("script, style, noscript, template, svg, nav, footer, aside", {
+      element(el) {
+        ignoreDepth += 1;
+        el.onEndTag(() => {
+          ignoreDepth = Math.max(0, ignoreDepth - 1);
+        });
+      },
+    })
+    .on("title", {
+      element(el) {
+        if (ignoreDepth > 0) return;
+        inTitle = true;
+        el.onEndTag(() => {
+          inTitle = false;
+        });
+      },
+      text(chunk) {
+        if (inTitle && ignoreDepth === 0) {
+          titleBuf += chunk.text;
+        }
+      },
+    })
+    .on("h1, h2, h3, h4, p", {
+      element(el) {
+        if (ignoreDepth > 0) return;
+        const tag = el.tagName.toLowerCase();
+        const block = { tag, buf: "" };
+        activeBlock = block;
+        el.onEndTag(() => {
+          if (activeBlock === block) {
+            const text = normalizeExtractedText(block.buf);
+            if (text) {
+              if (tag === "h1" && !firstH1) firstH1 = text;
+              rawBlocks.push({ tag, text });
+            }
+            activeBlock = null;
+          }
+        });
+      },
+      text(chunk) {
+        if (activeBlock && ignoreDepth === 0) {
+          activeBlock.buf += chunk.text;
+        }
+      },
+    })
+    .on("a[href]", {
+      element(el) {
+        if (ignoreDepth > 0 || links.length >= 24) return;
+        const href = el.getAttribute("href") || "";
+        if (!href || href.startsWith("#")) return;
+        const link = { href, buf: "" };
+        activeLink = link;
+        el.onEndTag(() => {
+          if (activeLink === link) {
+            const anchorText = normalizeExtractedText(link.buf);
+            activeLink = null;
+            if (!anchorText || links.length >= 24) return;
+            try {
+              const resolved = new URL(link.href.trim(), sourceUrl);
+              if (resolved.protocol !== "https:") return;
+              const normalized = resolved.toString();
+              if (seenHrefs.has(normalized)) return;
+              seenHrefs.add(normalized);
+              links.push({ href: normalized, text: anchorText.slice(0, 90) });
+            } catch {
+              // Ignore malformed URLs
+            }
+          }
+        });
+      },
+      text(chunk) {
+        if (activeLink && ignoreDepth === 0) {
+          activeLink.buf += chunk.text;
+        }
+      },
+    });
+
+  const transformed = rewriter.transform(
+    new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8" } }),
+  );
+  await transformed.arrayBuffer();
+
+  const title = normalizeExtractedText(titleBuf) || firstH1 || sourceUrl;
+  const sections: ExtractedSection[] = [];
+  let currentHeading = title;
+  let currentLevel = 1;
+  let paragraphBuf: string[] = [];
+
+  function flushSection() {
+    const joined = paragraphBuf.join(" ").trim();
+    if (joined.length >= 25 && sections.length < 18) {
+      const idx = sections.length + 1;
+      const truncated = joined.length > 900 ? `${joined.slice(0, 900)}...` : joined;
+      sections.push({
+        id: `sec-${idx}`,
+        heading: currentHeading,
+        level: currentLevel,
+        text: truncated,
+        fragmentUrl: buildTextFragment(sourceUrl, truncated),
+      });
+    }
+    paragraphBuf = [];
+  }
+
+  for (const block of rawBlocks) {
+    if (sections.length >= 18) break;
+    if (block.tag.startsWith("h")) {
+      flushSection();
+      currentHeading = block.text.slice(0, 120);
+      currentLevel = Number(block.tag.slice(1)) || 2;
+    } else if (block.text.length >= 20) {
+      paragraphBuf.push(block.text);
+      if (paragraphBuf.join(" ").length >= 450) {
+        flushSection();
+      }
+    }
+  }
+  flushSection();
+
+  if (sections.length === 0) {
+    const fallbackText = stripTags(stripIgnoredBlocks(html)).slice(0, 900);
+    if (fallbackText) {
+      sections.push({
+        id: "sec-1",
+        heading: title,
+        level: 1,
+        text: fallbackText,
+        fragmentUrl: buildTextFragment(sourceUrl, fallbackText),
+      });
     }
   }
 

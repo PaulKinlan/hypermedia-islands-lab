@@ -1,4 +1,4 @@
-import { extractReadableDoc, validatePublicHttpsUrl } from "./ssrf.ts";
+import { extractReadableDocAsync, validatePublicHttpsUrl } from "./ssrf.ts";
 
 interface IsolateSigningKeys {
   privateKey: CryptoKey;
@@ -37,6 +37,7 @@ export const APP_CSP_HEADER = [
   "style-src 'self' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com",
   "img-src 'self' data:",
+  "media-src 'self' blob:",
   "connect-src 'self'",
   "frame-src 'self'",
   "object-src 'none'",
@@ -113,6 +114,10 @@ export default {
 
     if (pathname === "/islands/seat-picker.js") {
       return handleSeatPickerScript(request);
+    }
+
+    if (pathname === "/probes/xfo-deny" || pathname === "/probes/spa-shell") {
+      return handleFalsifyProbe(request, pathname);
     }
 
     if (pathname === "/" || pathname === "/index.html") {
@@ -222,6 +227,64 @@ function parseFrameAncestors(cspHeader: string | null): string | null {
   return match ? match[1].trim() : null;
 }
 
+function handleFalsifyProbe(request: Request, pathname: string): Response {
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    return jsonResponse({ error: "Method not allowed" }, 405, { Allow: "GET, HEAD" });
+  }
+
+  if (pathname === "/probes/xfo-deny") {
+    const html = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Framing Policy Probe (X-Frame-Options: DENY)</title>
+</head>
+<body>
+  <nav><a href="/">Navigation chrome skipped by HTMLRewriter</a></nav>
+  <main>
+    <h1>Strict Framing Policy Fixture</h1>
+    <p>This endpoint returns both X-Frame-Options: DENY and Content-Security-Policy: frame-ancestors 'none'. Server-side HTML extraction still reads the document text, while browser iframe embedding is blocked by the origin framing headers.</p>
+    <p>Hypermedia clients can inspect framing diagnostics before attempting inline frame transclusion, then fall back to fragment citation links.</p>
+  </main>
+  <footer>Footer boilerplate excluded from extracted sections.</footer>
+</body>
+</html>`;
+    return new Response(request.method === "HEAD" ? null : html, {
+      status: 200,
+      headers: {
+        "Content-Type": "text/html; charset=utf-8",
+        "Cache-Control": "no-cache",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "DENY",
+        "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+      },
+    });
+  }
+
+  const padding = " ".repeat(4400);
+  const spaHtml = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Client-Hydrated SPA Shell Fixture</title>
+</head>
+<body>
+  <div id="root" data-hydrate="client-only">Loading application...</div>
+  <noscript>Enable JavaScript to render this application.</noscript>
+  <script type="application/json" id="__STATE__">{"hydrated":false,"note":"${padding}"}</script>
+</body>
+</html>`;
+  return new Response(request.method === "HEAD" ? null : spaHtml, {
+    status: 200,
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "no-cache",
+      "X-Content-Type-Options": "nosniff",
+      "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+    },
+  });
+}
+
 async function handleFetchDoc(request: Request, reqUrl: URL): Promise<Response> {
   if (request.method !== "GET") {
     return jsonResponse({ error: "GET required" }, 405);
@@ -236,6 +299,17 @@ async function handleFetchDoc(request: Request, reqUrl: URL): Promise<Response> 
   let upstreamRes: Response | null = null;
 
   for (let hop = 0; hop < 4; hop += 1) {
+    const parsedCurrent = new URL(currentUrl);
+    if (
+      (parsedCurrent.origin === reqUrl.origin ||
+        parsedCurrent.hostname === "hypermedia-islands-lab.kinlan-test.workers.dev") &&
+      (parsedCurrent.pathname === "/probes/xfo-deny" ||
+        parsedCurrent.pathname === "/probes/spa-shell")
+    ) {
+      upstreamRes = handleFalsifyProbe(new Request(currentUrl, { method: "GET" }), parsedCurrent.pathname);
+      break;
+    }
+
     const res = await fetch(currentUrl, {
       method: "GET",
       redirect: "manual",
@@ -290,7 +364,7 @@ async function handleFetchDoc(request: Request, reqUrl: URL): Promise<Response> 
     upstreamRes.body,
     MAX_FETCH_BYTES,
   );
-  const extracted = extractReadableDoc(text, currentUrl);
+  const extracted = await extractReadableDocAsync(text, currentUrl);
   const extractedWords = extracted.sections.reduce(
     (acc, sec) => acc + sec.text.split(/\s+/).filter(Boolean).length,
     0,
@@ -589,6 +663,7 @@ function handleSeatPickerScript(request: Request): Response {
   ];
   let selectedSeat = SEATS[0];
   let hostPort = null;
+  let initialized = false;
   let activeObserver = null;
 
   let hostLeakResult = "DOM/storage isolated (SecurityError)";
@@ -603,8 +678,8 @@ function handleSeatPickerScript(request: Request): Response {
     if (!tokens || typeof tokens !== "object") return;
     for (const [k, v] of Object.entries(tokens)) {
       if (!ALLOWED_TOKENS.has(k)) continue;
-      const val = String(v).slice(0, 64);
-      if (/^[a-zA-Z0-9#(),.%\\s-]+$/.test(val)) {
+      const val = String(v).trim().slice(0, 64);
+      if (/^[a-zA-Z0-9#(),.%'"\\s-]+$/.test(val) && !/url\\(|expression\\(|javascript:/i.test(val)) {
         document.documentElement.style.setProperty(k, val);
       }
     }
@@ -676,7 +751,9 @@ function handleSeatPickerScript(request: Request): Response {
   if (checkoutBtn) checkoutBtn.addEventListener("click", performCheckout);
 
   window.addEventListener("message", (event) => {
+    if (initialized || event.source !== window.parent) return;
     if (event.data && event.data.type === "ISLAND_INIT" && event.ports && event.ports[0]) {
+      initialized = true;
       hostPort = event.ports[0];
       if (event.data.tokens) applyDesignTokens(event.data.tokens);
 
