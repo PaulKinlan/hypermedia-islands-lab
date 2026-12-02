@@ -141,6 +141,9 @@ a:hover { color: var(--accent-hover); }
   background: var(--surface-subtle);
   border: 1px solid var(--hairline-strong);
   color: var(--ok);
+  white-space: nowrap;
+  flex-shrink: 0;
+  overflow-wrap: normal;
 }
 
 h1 {
@@ -289,7 +292,8 @@ main {
   margin: 0 0 12px;
   color: var(--ink-muted);
   font-size: 0.89rem;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 .lead-tight {
@@ -354,7 +358,8 @@ main {
   font-weight: 600;
   color: var(--ink-muted);
   margin-block-end: 0.6rem;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 .arch-quad-grid {
@@ -406,6 +411,9 @@ main {
   background: var(--surface);
   color: var(--ink);
   border: 1px solid var(--hairline-strong);
+  white-space: nowrap;
+  flex-shrink: 0;
+  overflow-wrap: normal;
 }
 
 .arch-tag-allow {
@@ -423,7 +431,8 @@ main {
   font-size: 0.84rem;
   line-height: 1.3;
   color: var(--ink);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 .arch-note-muted {
@@ -431,7 +440,8 @@ main {
   font-size: 0.76rem;
   line-height: 1.4;
   color: var(--ink-muted);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 .arch-connector {
@@ -451,7 +461,8 @@ main {
   color: var(--accent);
   padding: 0.14rem 0.5rem;
   border-radius: 999px;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 .arch-arrow {
@@ -495,16 +506,17 @@ main {
   font-size: 0.77rem;
   line-height: 1.45;
   color: var(--ink-muted);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
-@container arch-diagram (min-width: 440px) {
+@container arch-diagram (min-width: 520px) {
   .arch-quad-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-@container arch-diagram (min-width: 780px) {
+@container arch-diagram (min-width: 960px) {
   .arch-quad-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
@@ -672,13 +684,15 @@ input[type="url"], input[type="text"], select {
 .merge-citation {
   font-size: 0.8rem;
   margin-top: 4px;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 .backlink-desc {
   margin-bottom: 6px;
   font-size: 0.86rem;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 .outbound-row {
@@ -689,7 +703,8 @@ input[type="url"], input[type="text"], select {
   flex: 1 1 160px;
   min-width: 0;
   font-size: 0.82rem;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 .media-audio {
@@ -703,11 +718,13 @@ input[type="url"], input[type="text"], select {
   font-size: 0.8rem;
 }
 
+.badge.trail-preview,
 .trail-preview {
   display: block;
   margin-bottom: 10px;
   max-width: 100%;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  word-break: normal;
   white-space: normal;
 }
 
@@ -728,7 +745,8 @@ input[type="url"], input[type="text"], select {
 .trail-url {
   display: block;
   font-size: 0.76rem;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 .spatial-grid {
@@ -802,6 +820,9 @@ input[type="url"], input[type="text"], select {
   font-family: var(--mono);
   font-size: 0.74rem;
   font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+  overflow-wrap: normal;
 }
 
 .badge-ok { background: var(--ok-soft); color: var(--ok); }
@@ -870,14 +891,17 @@ pre.code-view,
   margin: 0;
   padding: 10px 12px;
   max-height: 280px;
+  max-inline-size: 100%;
   overflow: auto;
+  overflow-x: auto;
   background: var(--code-bg);
   color: var(--code-ink);
   font-family: var(--mono);
   font-size: 0.76rem;
   line-height: 1.5;
   white-space: pre-wrap;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 pre.code-view code {
@@ -900,6 +924,8 @@ pre.code-view code {
 
 .table-wrap {
   overflow-x: auto;
+  max-inline-size: 100%;
+  -webkit-overflow-scrolling: touch;
   min-width: 0;
 }
 
@@ -921,6 +947,19 @@ th {
   font-size: 0.76rem;
   text-transform: uppercase;
   letter-spacing: 0.03em;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+td {
+  overflow-wrap: break-word;
+  word-break: normal;
+  font-variant-numeric: tabular-nums;
+}
+
+td:not(:first-child) {
+  white-space: nowrap;
 }
 
 .hidden { display: none; }
