@@ -629,7 +629,7 @@ button.primary {
   margin-top: 8px;
   font-size: 12px;
   opacity: 0.92;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 `;
   return new Response(request.method === "HEAD" ? null : css, {
